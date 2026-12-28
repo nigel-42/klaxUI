@@ -1,0 +1,25 @@
+# Go
+/klaxui
+/bin/
+*.exe
+*.test
+*.out
+coverage.out
+vendor/
+
+# Frontend
+web/node_modules/
+web/dist/*
+!web/dist/.gitkeep
+web/.vite/
+
+# Env and local
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+*.swp
+.idea/
+.vscode/
