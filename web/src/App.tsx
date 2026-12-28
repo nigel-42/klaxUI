@@ -3,6 +3,7 @@ import { Layout } from "./components/Layout";
 import { useLiveState } from "./hooks/useLiveState";
 import { CasesPage } from "./pages/CasesPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
+import { SchedulesPage } from "./pages/SchedulesPage";
 
 export default function App() {
   const { snapshot, status } = useLiveState();
@@ -11,7 +12,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<CasesPage snapshot={snapshot} />} />
         <Route path="/cases/:id" element={<CasesPage snapshot={snapshot} />} />
-        <Route path="/schedules" element={<PlaceholderPage title="Schedules" />} />
+        <Route path="/schedules" element={<SchedulesPage />} />
         <Route path="/targets" element={<PlaceholderPage title="Targets" />} />
         <Route path="/sources" element={<PlaceholderPage title="Sources" />} />
         <Route path="/adapters" element={<PlaceholderPage title="Adapters" />} />
