@@ -18,6 +18,7 @@ export function CasesPage({ snapshot }: { snapshot: LiveSnapshot | null }) {
   const [detail, setDetail] = useState<CaseDetail | null>(null);
   const [detailError, setDetailError] = useState("");
   const [actionError, setActionError] = useState("");
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -62,6 +63,7 @@ export function CasesPage({ snapshot }: { snapshot: LiveSnapshot | null }) {
 
   return (
     <div className="space-y-4">
+      {notice && <p className="text-sm text-mint">{notice}</p>}
       <HealthBanner health={health} errors={snapshot?.errors} />
       <div className="grid grid-cols-3 gap-2">
         <QueueCount label="Scheduled" value={queue.scheduled} />
@@ -156,6 +158,7 @@ export function CasesPage({ snapshot }: { snapshot: LiveSnapshot | null }) {
               await api.ackCase(ackCase.id, { adapter, target, actor: actor || undefined });
               setAckCase(null);
               setActionError("");
+              setNotice(`Acked case #${ackCase.id} on ${adapter}/${target}`);
             } catch (err) {
               setActionError(err instanceof ApiError ? err.message : "ack failed");
             }
@@ -176,6 +179,7 @@ export function CasesPage({ snapshot }: { snapshot: LiveSnapshot | null }) {
               await api.resolveCase(resolveCase.id, { actor: actor || undefined });
               setResolveCase(null);
               setActionError("");
+              setNotice(`Resolved case #${resolveCase.id}`);
               if (id) navigate("/");
             } catch (err) {
               setActionError(err instanceof ApiError ? err.message : "resolve failed");

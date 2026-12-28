@@ -7,6 +7,7 @@ export function TargetsPage() {
   const [adapters, setAdapters] = useState<AdapterStatus[]>([]);
   const [slog, setSlog] = useState<SlogConfig | null>(null);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [drafts, setDrafts] = useState<Record<string, { quantity: string; period: string }>>({});
 
   const load = async () => {
@@ -43,6 +44,7 @@ export function TargetsPage() {
         <p className="text-sm text-mute">Published effluent targets and slog runtime config</p>
       </div>
       {error && <p className="text-sm text-critical">{error}</p>}
+      {notice && <p className="text-sm text-mint">{notice}</p>}
 
       <div className="grid gap-3">
         {targets.length === 0 && (
@@ -67,6 +69,7 @@ export function TargetsPage() {
                   onClick={async () => {
                     try {
                       await api.restartTarget(target.adapter, target.name);
+                      setNotice(`Restarted ${target.adapter}/${target.name}`);
                       await load();
                     } catch (err) {
                       setError(err instanceof ApiError ? err.message : "restart failed");
@@ -85,6 +88,7 @@ export function TargetsPage() {
                       consolidation_quantity: draft.quantity === "" ? null : Number(draft.quantity),
                       consolidation_period_seconds: draft.period === "" ? null : Number(draft.period),
                     });
+                    setNotice(`Saved consolidation for ${target.adapter}/${target.name}`);
                     await load();
                   } catch (err) {
                     setError(err instanceof ApiError ? err.message : "consolidation failed");
@@ -205,7 +209,7 @@ function SlogTargetRow({
 }) {
   const [output, setOutput] = useState(target.output);
   const [format, setFormat] = useState(target.format);
-  const [limit, setLimit] = useState(target.limit?.toString() ?? "");
+  const [limit, setLimit] = useState(target.limit?.toString() ?? (target.output === "stdout" || target.output === "stderr" ? "" : "32768"));
   return (
     <form
       className="grid gap-2 rounded border border-line p-3 sm:grid-cols-2 lg:grid-cols-5"

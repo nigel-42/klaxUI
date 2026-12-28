@@ -44,6 +44,7 @@ function SettingsPanel() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [config, setConfig] = useState<LaunchConfig | null>(null);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [tokenMode, setTokenMode] = useState<"count" | "ttl">("count");
 
   const load = async () => {
@@ -64,6 +65,7 @@ function SettingsPanel() {
   return (
     <div className="space-y-4">
       {error && <p className="text-sm text-critical">{error}</p>}
+      {notice && <p className="text-sm text-mint">{notice}</p>}
       <form
         className="grid gap-3 rounded-xl border border-line bg-panel p-4 sm:grid-cols-2"
         onSubmit={async (e) => {
@@ -80,6 +82,7 @@ function SettingsPanel() {
             });
             setSettings(saved);
             setError("");
+            setNotice("Settings saved");
           } catch (err) {
             setError(err instanceof ApiError ? err.message : "save failed");
           }
@@ -287,10 +290,10 @@ function LogsPanel() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
-        <button className={`rounded px-3 py-2 text-sm ${kind === "input" ? "bg-mint/15 text-mint" : "border border-line"}`} onClick={() => setKind("input")}>
+        <button className={`rounded px-3 py-2 text-sm ${kind === "input" ? "bg-mint/15 text-mint" : "border border-line"}`} onClick={() => { setKind("input"); setPrune(""); }}>
           input
         </button>
-        <button className={`rounded px-3 py-2 text-sm ${kind === "output" ? "bg-mint/15 text-mint" : "border border-line"}`} onClick={() => setKind("output")}>
+        <button className={`rounded px-3 py-2 text-sm ${kind === "output" ? "bg-mint/15 text-mint" : "border border-line"}`} onClick={() => { setKind("output"); setPrune(""); }}>
           output
         </button>
         <button

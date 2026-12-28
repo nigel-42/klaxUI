@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 import type { ConnectionStatus } from "../hooks/useLiveState";
 import { StatusPill } from "./StatusPill";
@@ -21,6 +21,15 @@ export function Layout({
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
+
+  useEffect(() => {
+    if (!drawer) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setDrawer(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [drawer]);
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
@@ -80,13 +89,13 @@ export function Layout({
             to={link.to}
             end={link.to === "/"}
             className={({ isActive }) =>
-              `px-1 py-3 text-center text-xs ${isActive ? "text-mint" : "text-mute"}`
+              `min-h-11 px-1 py-3 text-center text-xs ${isActive ? "text-mint" : "text-mute"}`
             }
           >
             {link.short}
           </NavLink>
         ))}
-        <button className="px-1 py-3 text-center text-xs text-mute" onClick={() => setDrawer(true)}>
+        <button className="min-h-11 px-1 py-3 text-center text-xs text-mute" onClick={() => setDrawer(true)}>
           More
         </button>
       </nav>

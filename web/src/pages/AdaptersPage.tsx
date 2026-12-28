@@ -5,6 +5,7 @@ import { useState } from "react";
 export function AdaptersPage({ snapshot }: { snapshot: LiveSnapshot | null }) {
   const adapters = snapshot?.adapters ?? [];
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   return (
     <div className="space-y-4">
@@ -13,6 +14,7 @@ export function AdaptersPage({ snapshot }: { snapshot: LiveSnapshot | null }) {
         <p className="text-sm text-mute">Supervisor status from /core/adapters</p>
       </div>
       {error && <p className="text-sm text-critical">{error}</p>}
+      {notice && <p className="text-sm text-mint">{notice}</p>}
       {adapters.length === 0 ? (
         <div className="rounded-xl border border-line bg-panel p-6 text-sm text-mute">No adapter status yet.</div>
       ) : (
@@ -36,6 +38,7 @@ export function AdaptersPage({ snapshot }: { snapshot: LiveSnapshot | null }) {
                   try {
                     await api.restartAdapter(adapter.direction, adapter.name);
                     setError("");
+                    setNotice(`Restarted ${adapter.direction}/${adapter.name}`);
                   } catch (err) {
                     setError(err instanceof ApiError ? err.message : "restart failed");
                   }
