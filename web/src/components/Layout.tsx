@@ -1,0 +1,116 @@
+import { useState, type ReactNode } from "react";
+import { NavLink } from "react-router-dom";
+import type { ConnectionStatus } from "../hooks/useLiveState";
+import { StatusPill } from "./StatusPill";
+
+const links = [
+  { to: "/", label: "Cases", short: "Cases" },
+  { to: "/schedules", label: "Schedules", short: "Routes" },
+  { to: "/targets", label: "Targets", short: "Targets" },
+  { to: "/sources", label: "Sources", short: "Sources" },
+  { to: "/adapters", label: "Adapters", short: "Adapters" },
+  { to: "/config", label: "Config & Logs", short: "More" },
+];
+
+export function Layout({
+  status,
+  children,
+}: {
+  status: ConnectionStatus;
+  children: ReactNode;
+}) {
+  const [collapsed, setCollapsed] = useState(false);
+  const [drawer, setDrawer] = useState(false);
+
+  return (
+    <div className="min-h-screen bg-canvas text-ink">
+      <aside
+        className={`fixed inset-y-0 left-0 z-30 hidden border-r border-line bg-panel md:flex md:flex-col ${
+          collapsed ? "w-16" : "w-56"
+        }`}
+      >
+        <div className="flex items-center justify-between px-3 py-4">
+          {!collapsed && (
+            <div>
+              <div className="text-sm font-semibold tracking-wide">klaxUI</div>
+              <div className="text-xs text-mute">Klaxoff console</div>
+            </div>
+          )}
+          <button
+            className="rounded border border-line px-2 py-1 text-xs text-mute hover:bg-raised"
+            onClick={() => setCollapsed((v) => !v)}
+          >
+            {collapsed ? "»" : "«"}
+          </button>
+        </div>
+        <nav className="flex flex-1 flex-col gap-1 px-2">
+          {links.map((link) => (
+            <NavLink
+              key={link.to}
+              to={link.to}
+              end={link.to === "/"}
+              className={({ isActive }) =>
+                `rounded px-3 py-2 text-sm ${
+                  isActive ? "bg-mint/15 text-mint" : "text-mute hover:bg-raised hover:text-ink"
+                }`
+              }
+            >
+              {collapsed ? link.short.slice(0, 1) : link.label}
+            </NavLink>
+          ))}
+        </nav>
+      </aside>
+
+      <div className={`pb-20 md:pb-0 ${collapsed ? "md:pl-16" : "md:pl-56"}`}>
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-canvas/90 px-4 py-3 backdrop-blur">
+          <div className="md:hidden">
+            <div className="text-sm font-semibold">klaxUI</div>
+            <div className="text-xs text-mute">Live operations</div>
+          </div>
+          <div className="hidden text-sm text-mute md:block">Dark-mode operator console</div>
+          <StatusPill status={status} />
+        </header>
+        <main className="px-4 py-4">{children}</main>
+      </div>
+
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-panel md:hidden">
+        {links.slice(0, 4).map((link) => (
+          <NavLink
+            key={link.to}
+            to={link.to}
+            end={link.to === "/"}
+            className={({ isActive }) =>
+              `px-1 py-3 text-center text-xs ${isActive ? "text-mint" : "text-mute"}`
+            }
+          >
+            {link.short}
+          </NavLink>
+        ))}
+        <button className="px-1 py-3 text-center text-xs text-mute" onClick={() => setDrawer(true)}>
+          More
+        </button>
+      </nav>
+
+      {drawer && (
+        <div className="fixed inset-0 z-40 md:hidden">
+          <button className="absolute inset-0 bg-black/60" onClick={() => setDrawer(false)} />
+          <div className="absolute inset-x-0 bottom-0 rounded-t-2xl border border-line bg-panel p-4">
+            <div className="mb-3 text-sm font-semibold">More screens</div>
+            <div className="grid gap-2">
+              {links.slice(4).map((link) => (
+                <NavLink
+                  key={link.to}
+                  to={link.to}
+                  onClick={() => setDrawer(false)}
+                  className="rounded border border-line px-3 py-3 text-sm"
+                >
+                  {link.label}
+                </NavLink>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
