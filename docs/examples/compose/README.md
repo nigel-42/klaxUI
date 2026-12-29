@@ -8,9 +8,13 @@ Minimal Compose project that runs published images of [Klaxoff](https://github.c
 | `klaxoff.yaml` | Launch config mounted at `/etc/klaxoff/klaxoff.yaml` |
 | `.env.example` | Optional shared `KLAXOFF_API_TOKEN` |
 
-Klaxoff's admin API listens on `8082` only on the Compose network. klaxUI is published on host port `8083` and proxies that API with `KLAXOFF_API_URL=http://klaxoff:8082`. The `http` influent adapter is published on host port `8080` so notices can be sent. SQLite lives on the named volume `klaxoff-data` at `/data`.
+Klaxoff's admin API listens on `8082` only on the Compose network. klaxUI is published on host port `8083` and proxies that API with `KLAXOFF_API_URL=http://klaxoff:8082`. The `http-ack` influent adapter is published on host port `8081` so notices can be sent and ack/resolve action links can be opened. SQLite lives on the named volume `klaxoff-data` at `/data`.
 
-Values that already have defaults are omitted from `klaxoff.yaml`. Plugin lists are required. The seeded `http` key `example-api-key` is for a local trial only; replace it before any shared use. Launch keys and adapter schemas follow Klaxoff `main`: [server CLI and config](https://github.com/nigel-42/klaxoff/blob/main/docs/reference/server-cli-and-config.md), [built-in adapters](https://github.com/nigel-42/klaxoff/blob/main/docs/reference/builtin-adapters.md), and [examples](https://github.com/nigel-42/klaxoff/blob/main/docs/examples/README.md).
+`ack_sources.ops.base_url` is `http://127.0.0.1:8081` because Klaxoff builds action links as `<base_url>/v1/ack/<token>` and `<base_url>/v1/resolve/<token>`, and those URLs must be reachable from the host.
+
+Values that already have defaults are omitted from `klaxoff.yaml`. Plugin lists are required. The seeded `http-ack` key `example-api-key` is for a local trial only; replace it before any shared use. Launch keys and adapter schemas follow Klaxoff `main`: [server CLI and config](https://github.com/nigel-42/klaxoff/blob/main/docs/reference/server-cli-and-config.md), [built-in adapters](https://github.com/nigel-42/klaxoff/blob/main/docs/reference/builtin-adapters.md), and [examples](https://github.com/nigel-42/klaxoff/blob/main/docs/examples/README.md).
+
+Seeded `influent_setup` applies only when that adapter has no stored SQLite row, which is the case on an empty database. Switching from the previous `http` example therefore needs `docker compose down -v` first so the `http-ack` key and `ops` ack source are seeded.
 
 The published `ghcr.io/nigel-42/klaxoff` image already sets `KLAXOFF_CONFIG=/etc/klaxoff/klaxoff.yaml`, `KLAXOFF_DATABASE_PATH=/data/klaxoff.db`, and `KLAXOFF_API_LISTEN=0.0.0.0:8082`. See [Klaxoff container image](https://github.com/nigel-42/klaxoff/blob/main/docs/reference/container.md).
 
@@ -35,10 +39,14 @@ When using locally built images tagged with the GHCR names, run `docker compose 
 
 klaxUI starts after Klaxoff reports healthy.
 
-## Test notice
+## Test notify, ack, and resolve
+
+Run these commands from `docs/examples/compose`.
+
+### Notify
 
 ```bash
-curl -i -X POST http://127.0.0.1:8080/v1/notices \
+curl -i -X POST http://127.0.0.1:8081/v1/notices \
   -H 'Authorization: Bearer example-api-key' \
   -H 'Content-Type: application/json' \
   -d '{
@@ -51,7 +59,7 @@ curl -i -X POST http://127.0.0.1:8080/v1/notices \
     "severity": "critical",
     "data": {
       "title": "Test critical alert",
-      "body": "Testing the example topic."
+      "body": "Testing http-ack."
     }
   }'
 ```
@@ -62,4 +70,45 @@ A successful request returns `202` and `{"status":"accepted"}`. Confirm the open
 curl -sS http://127.0.0.1:8083/api/core/cases
 ```
 
-Open the console at [http://localhost:8083](http://localhost:8083).
+Open the console at [http://localhost:8083](http://localhost:8083). slog text delivery lines append ` ack=<url>` and ` resolve=<url>` when the level has ack sources.
+
+### Ack
+
+Opening the ack URL in a browser shows an HTML confirmation page. To acknowledge from the shell:
+
+```bash
+ACK_URL=$(docker compose logs --no-log-prefix klaxoff | grep -o ' ack=[^ ]*' | tail -1 | cut -d= -f2-)
+curl -i -X POST -d actor=will "$ACK_URL"
+```
+
+A successful action returns `200` and `{"status":"ok"}`. A closed case returns `409`.
+
+### Resolve via action link
+
+```bash
+RESOLVE_URL=$(docker compose logs --no-log-prefix klaxoff | grep -o ' resolve=[^ ]*' | tail -1 | cut -d= -f2-)
+curl -i -X POST -d actor=will "$RESOLVE_URL"
+```
+
+Opening the resolve URL in a browser also shows the confirmation page. A successful action returns `200` and `{"status":"ok"}`. A closed case returns `409`.
+
+### Source-side resolve
+
+The source can close a case with `klaxoff.resolve` for the same source, subject, and topic. If the previous case was already closed through the action link, send another notify first.
+
+```bash
+curl -i -X POST http://127.0.0.1:8081/v1/notices \
+  -H 'Authorization: Bearer example-api-key' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "id": "test-2",
+    "source": "example",
+    "type": "klaxoff.resolve",
+    "subject": "test-alert",
+    "time": "'"$(date -u +%Y-%m-%dT%H:%M:%SZ)"'",
+    "topic": "example",
+    "severity": "critical"
+  }'
+```
+
+A successful request returns `202` and `{"status":"accepted"}`. Resolution notices start with `resolution` in slog text output.
