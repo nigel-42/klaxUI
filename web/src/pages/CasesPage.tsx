@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError } from "../api/client";
 import type { CaseDetail, CaseSummary, LiveSnapshot, Target } from "../api/types";
+import { FieldLabel } from "../components/FieldLabel";
 import { Modal } from "../components/Modal";
 import { SeverityBadge } from "../components/SeverityBadge";
 import { scheduleHref } from "../lib/schedules";
@@ -280,20 +281,40 @@ function CaseDetailPanel({
             <SeverityBadge severity={detail.severity} />
             <span>{detail.title || detail.subject}</span>
           </div>
-          <dl className="grid gap-1 font-mono text-xs text-mute sm:grid-cols-2">
-            <div>id {detail.id}</div>
+          <dl className="grid gap-2 text-xs text-mute sm:grid-cols-2">
+            <div>
+              <FieldLabel field="id" />
+              <div className="font-mono text-ink">{detail.id}</div>
+            </div>
             <div className="sm:col-span-2">
+              <FieldLabel field="topic" />
               <Link
                 to={scheduleHref(detail.topic, detail.severity)}
-                className="inline-flex min-h-11 items-center rounded border border-line px-3 py-2 text-sm text-ink hover:border-mint hover:text-mint"
+                className="mt-1 inline-flex min-h-11 items-center rounded border border-line px-3 py-2 font-mono text-sm text-ink hover:border-mint hover:text-mint"
               >
                 {detail.topic} · {detail.severity}
               </Link>
             </div>
-            <div>source {detail.source}</div>
-            <div>subject {detail.subject}</div>
-            <div>started {formatWhen(detail.started_at)}</div>
-            <div>next escalation {formatWhen(detail.next_escalation_at)}</div>
+            <div>
+              <FieldLabel field="source" />
+              <div className="font-mono text-ink">{detail.source}</div>
+            </div>
+            <div>
+              <FieldLabel field="subject" />
+              <div className="font-mono text-ink">{detail.subject}</div>
+            </div>
+            <div>
+              <FieldLabel field="started_at" />
+              <div className="font-mono text-ink">{formatWhen(detail.started_at)}</div>
+            </div>
+            <div>
+              <FieldLabel field="next_escalation_at" />
+              <div className="font-mono text-ink">{formatWhen(detail.next_escalation_at)}</div>
+            </div>
+            <div>
+              <FieldLabel field="escalation_level" />
+              <div className="font-mono text-ink">{detail.escalation_level}</div>
+            </div>
           </dl>
           <div>
             <div className="mb-1 text-xs uppercase tracking-wide text-mute">Active acks</div>

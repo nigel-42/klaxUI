@@ -11,6 +11,7 @@ import type {
   TopicConfig,
 } from "../api/types";
 import { SEVERITIES } from "../api/types";
+import { FieldLabel, LabeledControl } from "../components/FieldLabel";
 import { SeverityBadge } from "../components/SeverityBadge";
 import { scheduleHref, scheduleRouteId } from "../lib/schedules";
 
@@ -451,13 +452,13 @@ function RouteEditor({
             {topic}/{route.severity}
           </span>
         </div>
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex min-h-11 items-center gap-2 text-sm">
           <input
             type="checkbox"
             checked={route.one_time}
             onChange={(e) => onChange({ ...route, one_time: e.target.checked })}
           />
-          one_time
+          <FieldLabel field="one_time" />
         </label>
       </div>
 
@@ -525,34 +526,36 @@ function LevelEditor({
     <div className="space-y-3 rounded-lg border border-line bg-raised p-3">
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <NumberField
-          label="level"
+          field="level"
           value={level.level}
           min={0}
           max={255}
           onChange={(value) => onChange({ ...level, level: value ?? 0 })}
         />
         <NumberField
-          label="duration_seconds"
+          field="duration_seconds"
           value={level.duration_seconds}
           onChange={(value) => onChange({ ...level, duration_seconds: value })}
         />
         <NumberField
-          label="ack_timeout_seconds"
+          field="ack_timeout_seconds"
           value={level.ack_timeout_seconds}
           onChange={(value) => onChange({ ...level, ack_timeout_seconds: value ?? 0 })}
         />
-        <label className="flex items-end gap-2 pb-2 text-sm">
+        <label className="flex min-h-11 items-end gap-2 pb-2 text-sm">
           <input
             type="checkbox"
             checked={level.skip_cross_topic}
             onChange={(e) => onChange({ ...level, skip_cross_topic: e.target.checked })}
           />
-          skip_cross_topic
+          <FieldLabel field="skip_cross_topic" />
         </label>
       </div>
 
       <div>
-        <div className="mb-1 text-xs uppercase tracking-wide text-mute">ack_sources</div>
+        <div className="mb-1">
+          <FieldLabel field="ack_sources" />
+        </div>
         <div className="flex flex-wrap gap-2">
           {ackNames.length === 0 && <span className="text-xs text-mute">No published ack sources</span>}
           {ackNames.map((name) => {
@@ -646,7 +649,7 @@ function TargetEditor({
     <div className="space-y-2 rounded border border-line bg-panel p-3">
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="text-xs text-mute">
-          target
+          <FieldLabel field="target" />
           <select
             className="mt-1 w-full rounded border border-line bg-raised px-2 py-2 text-sm text-ink"
             value={picked}
@@ -666,7 +669,7 @@ function TargetEditor({
           </select>
         </label>
         <NumberField
-          label="repeat_seconds"
+          field="repeat_seconds"
           value={target.repeat_seconds}
           onChange={(value) => onChange({ ...target, repeat_seconds: value })}
         />
@@ -686,17 +689,17 @@ function TargetEditor({
             });
           }}
         />
-        Consolidate messages
+        <FieldLabel field="consolidate_messages" />
       </label>
       {target.consolidate_messages && (
         <div className="grid gap-2 sm:grid-cols-2">
           <NumberField
-            label="consolidation_quantity"
+            field="consolidation_quantity"
             value={target.consolidation_quantity}
             onChange={(value) => onChange({ ...target, consolidation_quantity: value })}
           />
           <NumberField
-            label="consolidation_period_seconds"
+            field="consolidation_period_seconds"
             value={target.consolidation_period_seconds}
             onChange={(value) => onChange({ ...target, consolidation_period_seconds: value })}
           />
@@ -709,7 +712,7 @@ function TargetEditor({
           checked={target.resolution_notice}
           onChange={(e) => onChange({ ...target, resolution_notice: e.target.checked })}
         />
-        resolution_notice
+        <FieldLabel field="resolution_notice" />
       </label>
       {target.mutes.map((mute, index) => (
         <MuteEditor
@@ -749,12 +752,12 @@ function MuteEditor({
 }) {
   return (
     <div className="grid gap-2 rounded border border-line p-2 sm:grid-cols-3">
-      <TextField label="days" value={(mute.days ?? []).join(",")} onChange={(value) => onChange({ ...mute, days: value ? value.split(",").map((item) => item.trim()) : undefined })} />
-      <TextField label="start" value={mute.start ?? ""} onChange={(value) => onChange({ ...mute, start: value || undefined })} />
-      <TextField label="end" value={mute.end ?? ""} onChange={(value) => onChange({ ...mute, end: value || undefined })} />
-      <TextField label="date" value={mute.date ?? ""} onChange={(value) => onChange({ ...mute, date: value || undefined })} />
-      <TextField label="from" value={mute.from ?? ""} onChange={(value) => onChange({ ...mute, from: value || undefined })} />
-      <TextField label="until" value={mute.until ?? ""} onChange={(value) => onChange({ ...mute, until: value || undefined })} />
+      <TextField field="days" value={(mute.days ?? []).join(",")} onChange={(value) => onChange({ ...mute, days: value ? value.split(",").map((item) => item.trim()) : undefined })} />
+      <TextField field="start" value={mute.start ?? ""} onChange={(value) => onChange({ ...mute, start: value || undefined })} />
+      <TextField field="end" value={mute.end ?? ""} onChange={(value) => onChange({ ...mute, end: value || undefined })} />
+      <TextField field="date" value={mute.date ?? ""} onChange={(value) => onChange({ ...mute, date: value || undefined })} />
+      <TextField field="from" value={mute.from ?? ""} onChange={(value) => onChange({ ...mute, from: value || undefined })} />
+      <TextField field="until" value={mute.until ?? ""} onChange={(value) => onChange({ ...mute, until: value || undefined })} />
       <button className="self-end rounded border border-line px-2 py-2 text-xs" onClick={onRemove}>
         Remove mute
       </button>
@@ -763,50 +766,56 @@ function MuteEditor({
 }
 
 function NumberField({
-  label,
+  field,
   value,
   min,
   max,
   onChange,
 }: {
-  label: string;
+  field: string;
   value: number | null;
   min?: number;
   max?: number;
   onChange: (value: number | null) => void;
 }) {
   return (
-    <label className="text-xs text-mute">
-      {label}
-      <input
-        type="number"
-        min={min}
-        max={max}
-        className="mt-1 w-full rounded border border-line bg-raised px-2 py-2 text-sm text-ink"
-        value={value ?? ""}
-        onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
-      />
-    </label>
+    <LabeledControl field={field}>
+      {(describedBy, id) => (
+        <input
+          id={id}
+          type="number"
+          min={min}
+          max={max}
+          aria-describedby={describedBy}
+          className="w-full rounded border border-line bg-raised px-2 py-2 text-sm text-ink"
+          value={value ?? ""}
+          onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
+        />
+      )}
+    </LabeledControl>
   );
 }
 
 function TextField({
-  label,
+  field,
   value,
   onChange,
 }: {
-  label: string;
+  field: string;
   value: string;
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="text-xs text-mute">
-      {label}
-      <input
-        className="mt-1 w-full rounded border border-line bg-raised px-2 py-2 text-sm text-ink"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    </label>
+    <LabeledControl field={field}>
+      {(describedBy, id) => (
+        <input
+          id={id}
+          aria-describedby={describedBy}
+          className="w-full rounded border border-line bg-raised px-2 py-2 text-sm text-ink"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      )}
+    </LabeledControl>
   );
 }

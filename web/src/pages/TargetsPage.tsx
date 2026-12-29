@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, ApiError } from "../api/client";
 import type { AdapterStatus, SlogConfig, SlogTargetConfig, Target } from "../api/types";
+import { FieldLabel, LabeledControl } from "../components/FieldLabel";
 
 export function TargetsPage() {
   const [targets, setTargets] = useState<Target[]>([]);
@@ -95,26 +96,32 @@ export function TargetsPage() {
                   }
                 }}
               >
-                <label className="text-xs text-mute">
-                  consolidation_quantity
-                  <input
-                    className="mt-1 w-full rounded border border-line bg-raised px-2 py-2 text-sm text-ink"
-                    value={draft.quantity}
-                    onChange={(e) =>
-                      setDrafts({ ...drafts, [key]: { ...draft, quantity: e.target.value } })
-                    }
-                  />
-                </label>
-                <label className="text-xs text-mute">
-                  consolidation_period_seconds
-                  <input
-                    className="mt-1 w-full rounded border border-line bg-raised px-2 py-2 text-sm text-ink"
-                    value={draft.period}
-                    onChange={(e) =>
-                      setDrafts({ ...drafts, [key]: { ...draft, period: e.target.value } })
-                    }
-                  />
-                </label>
+                <LabeledControl field="consolidation_quantity">
+                  {(describedBy, id) => (
+                    <input
+                      id={id}
+                      aria-describedby={describedBy}
+                      className="w-full rounded border border-line bg-raised px-2 py-2 text-sm text-ink"
+                      value={draft.quantity}
+                      onChange={(e) =>
+                        setDrafts({ ...drafts, [key]: { ...draft, quantity: e.target.value } })
+                      }
+                    />
+                  )}
+                </LabeledControl>
+                <LabeledControl field="consolidation_period_seconds">
+                  {(describedBy, id) => (
+                    <input
+                      id={id}
+                      aria-describedby={describedBy}
+                      className="w-full rounded border border-line bg-raised px-2 py-2 text-sm text-ink"
+                      value={draft.period}
+                      onChange={(e) =>
+                        setDrafts({ ...drafts, [key]: { ...draft, period: e.target.value } })
+                      }
+                    />
+                  )}
+                </LabeledControl>
                 <button className="self-end rounded bg-mint px-3 py-2 text-sm font-medium text-canvas">
                   Save consolidation
                 </button>
@@ -149,11 +156,23 @@ function SlogEditor({
   return (
     <section className="space-y-3 rounded-xl border border-line bg-panel p-4">
       <h2 className="font-semibold">slog targets</h2>
-      <dl className="grid gap-1 font-mono text-xs text-mute sm:grid-cols-2">
-        <div>backoff {config.backoff}</div>
-        <div>backoff_max {config.backoff_max}</div>
-        <div>give_up_after {config.give_up_after}</div>
-        <div>dead_after_consecutive_failures {config.dead_after_consecutive_failures}</div>
+      <dl className="grid gap-2 text-xs text-mute sm:grid-cols-2">
+        <div>
+          <FieldLabel field="backoff" />
+          <div className="font-mono text-ink">{config.backoff}</div>
+        </div>
+        <div>
+          <FieldLabel field="backoff_max" />
+          <div className="font-mono text-ink">{config.backoff_max}</div>
+        </div>
+        <div>
+          <FieldLabel field="give_up_after" />
+          <div className="font-mono text-ink">{config.give_up_after}</div>
+        </div>
+        <div>
+          <FieldLabel field="dead_after_consecutive_failures" />
+          <div className="font-mono text-ink">{config.dead_after_consecutive_failures}</div>
+        </div>
       </dl>
       <div className="grid gap-2">
         {Object.entries(config.targets).map(([targetName, target]) => (
@@ -183,13 +202,29 @@ function SlogEditor({
           }
         }}
       >
-        <input className="rounded border border-line bg-raised px-2 py-2 text-sm" placeholder="name" value={name} onChange={(e) => setName(e.target.value)} />
-        <input className="rounded border border-line bg-raised px-2 py-2 text-sm" placeholder="output" value={output} onChange={(e) => setOutput(e.target.value)} />
-        <select className="rounded border border-line bg-raised px-2 py-2 text-sm" value={format} onChange={(e) => setFormat(e.target.value)}>
-          <option value="text">text</option>
-          <option value="json">json</option>
-        </select>
-        <input className="rounded border border-line bg-raised px-2 py-2 text-sm" placeholder="limit" value={limit} onChange={(e) => setLimit(e.target.value)} />
+        <LabeledControl field="name">
+          {(describedBy, id) => (
+            <input id={id} aria-describedby={describedBy} className="w-full rounded border border-line bg-raised px-2 py-2 text-sm" placeholder="ops-log" value={name} onChange={(e) => setName(e.target.value)} />
+          )}
+        </LabeledControl>
+        <LabeledControl field="output">
+          {(describedBy, id) => (
+            <input id={id} aria-describedby={describedBy} className="w-full rounded border border-line bg-raised px-2 py-2 text-sm" value={output} onChange={(e) => setOutput(e.target.value)} />
+          )}
+        </LabeledControl>
+        <LabeledControl field="format">
+          {(describedBy, id) => (
+            <select id={id} aria-describedby={describedBy} className="w-full rounded border border-line bg-raised px-2 py-2 text-sm" value={format} onChange={(e) => setFormat(e.target.value)}>
+              <option value="text">text</option>
+              <option value="json">json</option>
+            </select>
+          )}
+        </LabeledControl>
+        <LabeledControl field="limit">
+          {(describedBy, id) => (
+            <input id={id} aria-describedby={describedBy} className="w-full rounded border border-line bg-raised px-2 py-2 text-sm" value={limit} onChange={(e) => setLimit(e.target.value)} />
+          )}
+        </LabeledControl>
         <button className="rounded bg-mint px-3 py-2 text-sm font-medium text-canvas">Add / replace</button>
       </form>
     </section>
@@ -226,12 +261,24 @@ function SlogTargetRow({
       }}
     >
       <div className="self-center font-mono text-sm">{name}</div>
-      <input className="rounded border border-line bg-raised px-2 py-2 text-sm" value={output} onChange={(e) => setOutput(e.target.value)} />
-      <select className="rounded border border-line bg-raised px-2 py-2 text-sm" value={format} onChange={(e) => setFormat(e.target.value)}>
-        <option value="text">text</option>
-        <option value="json">json</option>
-      </select>
-      <input className="rounded border border-line bg-raised px-2 py-2 text-sm" placeholder="limit" value={limit} onChange={(e) => setLimit(e.target.value)} />
+      <LabeledControl field="output">
+        {(describedBy, id) => (
+          <input id={id} aria-describedby={describedBy} className="w-full rounded border border-line bg-raised px-2 py-2 text-sm" value={output} onChange={(e) => setOutput(e.target.value)} />
+        )}
+      </LabeledControl>
+      <LabeledControl field="format">
+        {(describedBy, id) => (
+          <select id={id} aria-describedby={describedBy} className="w-full rounded border border-line bg-raised px-2 py-2 text-sm" value={format} onChange={(e) => setFormat(e.target.value)}>
+            <option value="text">text</option>
+            <option value="json">json</option>
+          </select>
+        )}
+      </LabeledControl>
+      <LabeledControl field="limit">
+        {(describedBy, id) => (
+          <input id={id} aria-describedby={describedBy} className="w-full rounded border border-line bg-raised px-2 py-2 text-sm" value={limit} onChange={(e) => setLimit(e.target.value)} />
+        )}
+      </LabeledControl>
       <div className="flex gap-2">
         <button className="rounded bg-mint px-3 py-2 text-sm font-medium text-canvas">Save</button>
         <button

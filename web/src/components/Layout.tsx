@@ -76,7 +76,7 @@ export function Layout({
             <div className="text-sm font-semibold">klaxUI</div>
             <div className="text-xs text-mute">Live operations</div>
           </div>
-          <div className="hidden text-sm text-mute md:block">Dark-mode operator console</div>
+          <div className="hidden md:block" aria-hidden="true" />
           <StatusPill status={status} />
         </header>
         <main className="px-4 py-4">{children}</main>
