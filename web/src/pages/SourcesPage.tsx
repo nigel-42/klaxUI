@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, ApiError } from "../api/client";
 import type { AdapterStatus, NamedAdapter, RedactedKey } from "../api/types";
+import { FieldLabel, LabeledControl } from "../components/FieldLabel";
 import { Modal } from "../components/Modal";
 
 export function SourcesPage() {
@@ -96,7 +97,9 @@ function KeyManager({
           <div key={key.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-line p-3">
             <div>
               <div className="font-mono text-sm">{key.id}</div>
-              <div className="text-xs text-mute">{key.sources.join(", ")}</div>
+              <div className="text-xs text-mute">
+                <FieldLabel field="sources" /> {key.sources.join(", ")}
+              </div>
             </div>
             <div className="flex gap-2">
               <button className="rounded border border-line px-3 py-1 text-sm" onClick={() => setEditing(key)}>
@@ -135,8 +138,16 @@ function KeyManager({
           }
         }}
       >
-        <input className="rounded border border-line bg-raised px-2 py-2 text-sm" placeholder="id (optional)" value={id} onChange={(e) => setId(e.target.value)} />
-        <input className="rounded border border-line bg-raised px-2 py-2 text-sm" placeholder="sources, comma separated" value={sources} onChange={(e) => setSources(e.target.value)} />
+        <LabeledControl field="id">
+          {(describedBy, fieldId) => (
+            <input id={fieldId} aria-describedby={describedBy} className="w-full rounded border border-line bg-raised px-2 py-2 text-sm" placeholder="optional" value={id} onChange={(e) => setId(e.target.value)} />
+          )}
+        </LabeledControl>
+        <LabeledControl field="sources">
+          {(describedBy, fieldId) => (
+            <input id={fieldId} aria-describedby={describedBy} className="w-full rounded border border-line bg-raised px-2 py-2 text-sm" placeholder="comma separated" value={sources} onChange={(e) => setSources(e.target.value)} />
+          )}
+        </LabeledControl>
         <button className="rounded bg-mint px-3 py-2 text-sm font-medium text-canvas">Create key</button>
       </form>
 
@@ -208,10 +219,11 @@ function EditKeyModal({
           }
         }}
       >
-        <label className="block text-sm">
-          sources
-          <input className="mt-1 w-full rounded border border-line bg-raised px-3 py-2" value={sources} onChange={(e) => setSources(e.target.value)} />
-        </label>
+        <LabeledControl field="sources">
+          {(describedBy, fieldId) => (
+            <input id={fieldId} aria-describedby={describedBy} className="w-full rounded border border-line bg-raised px-3 py-2" value={sources} onChange={(e) => setSources(e.target.value)} />
+          )}
+        </LabeledControl>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={rotate} onChange={(e) => setRotate(e.target.checked)} />
           rotate key material
@@ -247,7 +259,7 @@ function AckSourceManager({
 
   return (
     <section className="space-y-3 rounded-xl border border-line bg-panel p-4">
-      <h2 className="font-semibold">http-ack ack_sources</h2>
+      <h2 className="font-semibold">http-ack ack sources</h2>
       {Object.entries(items).map(([sourceName, value]) => (
         <AckSourceRow
           key={sourceName}
@@ -275,8 +287,16 @@ function AckSourceManager({
           }
         }}
       >
-        <input className="rounded border border-line bg-raised px-2 py-2 text-sm" placeholder="name" value={name} onChange={(e) => setName(e.target.value)} />
-        <input className="rounded border border-line bg-raised px-2 py-2 text-sm" placeholder="base_url" value={baseURL} onChange={(e) => setBaseURL(e.target.value)} />
+        <LabeledControl field="name">
+          {(describedBy, fieldId) => (
+            <input id={fieldId} aria-describedby={describedBy} className="w-full rounded border border-line bg-raised px-2 py-2 text-sm" value={name} onChange={(e) => setName(e.target.value)} />
+          )}
+        </LabeledControl>
+        <LabeledControl field="base_url">
+          {(describedBy, fieldId) => (
+            <input id={fieldId} aria-describedby={describedBy} className="w-full rounded border border-line bg-raised px-2 py-2 text-sm" value={baseURL} onChange={(e) => setBaseURL(e.target.value)} />
+          )}
+        </LabeledControl>
         <button className="rounded bg-mint px-3 py-2 text-sm font-medium text-canvas">Save</button>
       </form>
     </section>
@@ -309,7 +329,11 @@ function AckSourceRow({
       }}
     >
       <div className="self-center font-mono text-sm">{name}</div>
-      <input className="rounded border border-line bg-raised px-2 py-2 text-sm" value={value} onChange={(e) => setValue(e.target.value)} />
+      <LabeledControl field="base_url">
+        {(describedBy, fieldId) => (
+          <input id={fieldId} aria-describedby={describedBy} className="w-full rounded border border-line bg-raised px-2 py-2 text-sm" value={value} onChange={(e) => setValue(e.target.value)} />
+        )}
+      </LabeledControl>
       <button className="rounded border border-line px-3 py-2 text-sm">Save</button>
       <button
         type="button"

@@ -10,6 +10,7 @@ import type {
   ScheduledMessage,
   Settings,
 } from "../api/types";
+import { FieldLabel, LabeledControl } from "../components/FieldLabel";
 import { formatWhen } from "../lib/time";
 
 type Tab = "settings" | "queues" | "logs";
@@ -88,42 +89,45 @@ function SettingsPanel() {
           }
         }}
       >
-        <Field label="timezone" value={settings.timezone} onChange={(value) => setSettings({ ...settings, timezone: value })} />
+        <Field field="timezone" value={settings.timezone} onChange={(value) => setSettings({ ...settings, timezone: value })} />
         <NumberField
-          label="message_log_max_days"
+          field="message_log_max_days"
           value={settings.message_log_max_days}
           onChange={(value) => setSettings({ ...settings, message_log_max_days: value })}
         />
         <NumberField
-          label="message_log_max_size"
+          field="message_log_max_size"
           value={settings.message_log_max_size}
           onChange={(value) => setSettings({ ...settings, message_log_max_size: value })}
         />
         <NumberField
-          label="message_log_prune_interval_seconds"
+          field="message_log_prune_interval_seconds"
           value={settings.message_log_prune_interval_seconds}
           onChange={(value) => setSettings({ ...settings, message_log_prune_interval_seconds: value })}
         />
-        <label className="text-xs text-mute">
-          action-token mode
-          <select
-            className="mt-1 w-full rounded border border-line bg-raised px-2 py-2 text-sm text-ink"
-            value={tokenMode}
-            onChange={(e) => setTokenMode(e.target.value as "count" | "ttl")}
-          >
-            <option value="count">count (action_token_max_per_target)</option>
-            <option value="ttl">ttl (action_token_ttl)</option>
-          </select>
-        </label>
+        <LabeledControl field="action_token_mode">
+          {(describedBy, id) => (
+            <select
+              id={id}
+              aria-describedby={describedBy}
+              className="w-full rounded border border-line bg-raised px-2 py-2 text-sm text-ink"
+              value={tokenMode}
+              onChange={(e) => setTokenMode(e.target.value as "count" | "ttl")}
+            >
+              <option value="count">Count per target</option>
+              <option value="ttl">Lifetime</option>
+            </select>
+          )}
+        </LabeledControl>
         {tokenMode === "count" ? (
           <NumberField
-            label="action_token_max_per_target"
+            field="action_token_max_per_target"
             value={settings.action_token_max_per_target ?? 10}
             onChange={(value) => setSettings({ ...settings, action_token_max_per_target: value })}
           />
         ) : (
           <Field
-            label="action_token_ttl"
+            field="action_token_ttl"
             value={settings.action_token_ttl ?? ""}
             onChange={(value) => setSettings({ ...settings, action_token_ttl: value })}
           />
@@ -134,7 +138,37 @@ function SettingsPanel() {
       {config && (
         <section className="rounded-xl border border-line bg-panel p-4">
           <h2 className="mb-2 font-semibold">Launch config</h2>
-          <pre className="overflow-x-auto font-mono text-xs text-mute">{JSON.stringify(config, null, 2)}</pre>
+          <dl className="grid gap-2 text-xs text-mute sm:grid-cols-2">
+            {(
+              [
+                ["influent_plugins", config.influent_plugins.join(", ") || "—"],
+                ["effluent_plugins", config.effluent_plugins.join(", ") || "—"],
+                ["database_path", config.database_path],
+                ["log_level", config.log_level],
+                ["supervision_health_poll_interval", config.supervision_health_poll_interval],
+                ["supervision_health_failure_threshold", String(config.supervision_health_failure_threshold)],
+                ["supervision_restart_backoff_initial", config.supervision_restart_backoff_initial],
+                ["supervision_restart_backoff_max", config.supervision_restart_backoff_max],
+                ["supervision_dead_after_failures", String(config.supervision_dead_after_failures)],
+                ["send_concurrency_cap", String(config.send_concurrency_cap)],
+                ["api_listen", config.api_listen],
+                ["api_token_configured", config.api_token_configured ? "yes" : "no"],
+              ] as const
+            ).map(([field, value]) => (
+              <div key={field}>
+                <FieldLabel field={field} />
+                <div className="font-mono text-ink">{value}</div>
+              </div>
+            ))}
+            <div className="sm:col-span-2">
+              <FieldLabel field="influent_config" />
+              <pre className="overflow-x-auto font-mono text-xs text-mute">{JSON.stringify(config.influent_config, null, 2)}</pre>
+            </div>
+            <div className="sm:col-span-2">
+              <FieldLabel field="effluent_config" />
+              <pre className="overflow-x-auto font-mono text-xs text-mute">{JSON.stringify(config.effluent_config, null, 2)}</pre>
+            </div>
+          </dl>
         </section>
       )}
     </div>
@@ -214,8 +248,8 @@ function QueueTable({
         <thead className="text-xs uppercase text-mute">
           <tr>
             {headers.map((header) => (
-              <th key={header} className="px-3 py-2 font-medium">
-                {header}
+              <th key={header} className="px-3 py-2 font-medium normal-case">
+                <FieldLabel field={header} />
               </th>
             ))}
           </tr>
@@ -381,15 +415,15 @@ function LogsPanel() {
         </button>
       </div>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        <Field label="after_id" value={afterID} onChange={setAfterID} />
-        <Field label="limit" value={String(limit)} onChange={(value) => setLimit(Number(value) || 100)} />
-        <Field label="since" value={since} onChange={setSince} />
-        <Field label="until" value={until} onChange={setUntil} />
+        <Field field="after_id" value={afterID} onChange={setAfterID} />
+        <Field field="log_limit" value={String(limit)} onChange={(value) => setLimit(Number(value) || 100)} />
+        <Field field="since" value={since} onChange={setSince} />
+        <Field field="log_until" value={until} onChange={setUntil} />
         {kind === "output" && (
           <>
-            <Field label="case_id" value={caseID} onChange={setCaseID} />
-            <Field label="target" value={target} onChange={setTarget} />
-            <Field label="result" value={result} onChange={setResult} />
+            <Field field="case_id" value={caseID} onChange={setCaseID} />
+            <Field field="target" value={target} onChange={setTarget} />
+            <Field field="result" value={result} onChange={setResult} />
           </>
         )}
       </div>
@@ -435,7 +469,7 @@ function LogsPanel() {
       ) : (
         <QueueTable
           empty="No output log rows."
-          headers={["id", "recorded_at", "case_id", "target", "level", "result"]}
+          headers={["id", "recorded_at", "case_id", "target", "escalation_level", "result"]}
           rows={visibleOutput.map((entry) => [
             entry.id,
             formatWhen(entry.recorded_at),
@@ -451,44 +485,50 @@ function LogsPanel() {
 }
 
 function Field({
-  label,
+  field,
   value,
   onChange,
 }: {
-  label: string;
+  field: string;
   value: string;
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="text-xs text-mute">
-      {label}
-      <input
-        className="mt-1 w-full rounded border border-line bg-raised px-2 py-2 text-sm text-ink"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    </label>
+    <LabeledControl field={field}>
+      {(describedBy, id) => (
+        <input
+          id={id}
+          aria-describedby={describedBy}
+          className="w-full rounded border border-line bg-raised px-2 py-2 text-sm text-ink"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      )}
+    </LabeledControl>
   );
 }
 
 function NumberField({
-  label,
+  field,
   value,
   onChange,
 }: {
-  label: string;
+  field: string;
   value: number;
   onChange: (value: number) => void;
 }) {
   return (
-    <label className="text-xs text-mute">
-      {label}
-      <input
-        type="number"
-        className="mt-1 w-full rounded border border-line bg-raised px-2 py-2 text-sm text-ink"
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-      />
-    </label>
+    <LabeledControl field={field}>
+      {(describedBy, id) => (
+        <input
+          id={id}
+          type="number"
+          aria-describedby={describedBy}
+          className="w-full rounded border border-line bg-raised px-2 py-2 text-sm text-ink"
+          value={value}
+          onChange={(e) => onChange(Number(e.target.value))}
+        />
+      )}
+    </LabeledControl>
   );
 }
