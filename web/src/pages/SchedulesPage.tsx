@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../api/client";
 import type {
   EscalationLevel,
@@ -11,6 +12,7 @@ import type {
 } from "../api/types";
 import { SEVERITIES } from "../api/types";
 import { SeverityBadge } from "../components/SeverityBadge";
+import { scheduleHref, scheduleRouteId } from "../lib/schedules";
 
 const emptyLevel = (): EscalationLevel => ({
   level: 0,
@@ -28,7 +30,12 @@ const emptyRoute = (severity: string): Route => ({
 });
 
 export function SchedulesPage() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const topicParam = searchParams.get("topic")?.trim() ?? "";
+  const severityParam = searchParams.get("severity")?.trim() ?? "";
   const [topics, setTopics] = useState<TopicConfig[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [selected, setSelected] = useState<string>("");
   const [draft, setDraft] = useState<TopicConfig | null>(null);
   const [targets, setTargets] = useState<Target[]>([]);
@@ -36,6 +43,10 @@ export function SchedulesPage() {
   const [error, setError] = useState("");
   const [newTopic, setNewTopic] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const writeSelection = (topic: string, severity?: string, replace = false) => {
+    navigate(topic ? scheduleHref(topic, severity) : "/schedules", { replace });
+  };
 
   const load = async (prefer?: string) => {
     const [full, published, acks] = await Promise.all([
@@ -46,25 +57,77 @@ export function SchedulesPage() {
     setTopics(full);
     setTargets(published);
     setAckSources(acks);
-    const want = prefer ?? selected;
-    const current = full.find((item) => item.topic === want) ?? full[0];
+    setLoaded(true);
+    const want = prefer ?? topicParam;
+    if (want) {
+      const current = full.find((item) => item.topic === want);
+      if (current) {
+        setSelected(current.topic);
+        setDraft(structuredClone(current));
+      } else {
+        setSelected("");
+        setDraft(null);
+      }
+      return full;
+    }
+    const current = full[0];
     if (current) {
       setSelected(current.topic);
       setDraft(structuredClone(current));
+      writeSelection(current.topic, undefined, true);
     } else {
       setSelected("");
       setDraft(null);
     }
+    return full;
   };
 
   useEffect(() => {
     load().catch((err: unknown) => setError(err instanceof Error ? err.message : "load failed"));
+    // Initial fetch only; later URL changes are applied from the loaded topic list.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!loaded) return;
+    if (topicParam) {
+      const current = topics.find((item) => item.topic === topicParam);
+      if (current) {
+        setSelected(current.topic);
+        setDraft((prev) => (prev?.topic === current.topic ? prev : structuredClone(current)));
+      } else {
+        setSelected("");
+        setDraft(null);
+      }
+      return;
+    }
+    if (selected && topics.some((item) => item.topic === selected)) return;
+    const current = topics[0];
+    if (current) {
+      setSelected(current.topic);
+      setDraft(structuredClone(current));
+      writeSelection(current.topic, undefined, true);
+    } else {
+      setSelected("");
+      setDraft(null);
+    }
+  }, [loaded, topicParam, topics]);
 
   const current = useMemo(
     () => topics.find((item) => item.topic === selected) ?? null,
     [topics, selected],
   );
+
+  const missingTopic = loaded && topicParam !== "" && !topics.some((item) => item.topic === topicParam);
+  const missingRoute =
+    Boolean(current && severityParam) &&
+    !current?.routes.some((route) => route.severity === severityParam);
+
+  useEffect(() => {
+    if (!severityParam || missingTopic || missingRoute || !draft) return;
+    const node = document.getElementById(scheduleRouteId(severityParam));
+    node?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [severityParam, missingTopic, missingRoute, draft?.topic]);
 
   const saveTopic = async () => {
     if (!draft) return;
@@ -97,6 +160,7 @@ export function SchedulesPage() {
             try {
               await api.putTopic(name, { topic: name, routes: [emptyRoute("warning")] });
               setNewTopic("");
+              writeSelection(name);
               await load(name);
             } catch (err) {
               setError(err instanceof ApiError ? err.message : "create failed");
@@ -117,6 +181,25 @@ export function SchedulesPage() {
         </form>
       </div>
       {error && <p className="text-sm text-critical">{error}</p>}
+      {missingTopic && (
+        <div className="rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm">
+          No schedule exists for topic <span className="font-mono">{topicParam}</span>
+          {severityParam ? (
+            <>
+              {" "}
+              and severity <span className="font-mono">{severityParam}</span>
+            </>
+          ) : null}
+          . Choose a topic from the list, or create it.
+        </div>
+      )}
+      {missingRoute && current && (
+        <div className="rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm">
+          Topic <span className="font-mono">{current.topic}</span> has no{" "}
+          <span className="font-mono">{severityParam}</span> route. Add the route below, or pick
+          another severity.
+        </div>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[220px_1fr]">
         <div className="rounded-xl border border-line bg-panel p-2">
@@ -124,10 +207,11 @@ export function SchedulesPage() {
           {topics.map((topic) => (
             <button
               key={topic.topic}
-              className={`block w-full rounded px-3 py-2 text-left text-sm ${
+              className={`block min-h-11 w-full rounded px-3 py-2 text-left text-sm ${
                 selected === topic.topic ? "bg-mint/15 text-mint" : "hover:bg-raised"
               }`}
               onClick={() => {
+                writeSelection(topic.topic);
                 setSelected(topic.topic);
                 setDraft(structuredClone(topic));
               }}
@@ -136,6 +220,12 @@ export function SchedulesPage() {
             </button>
           ))}
         </div>
+
+        {missingTopic && (
+          <div className="rounded-xl border border-line bg-panel p-6 text-sm text-mute">
+            The requested schedule is not available.
+          </div>
+        )}
 
         {draft && current && (
           <div className="space-y-4">
@@ -154,10 +244,17 @@ export function SchedulesPage() {
                   onClick={async () => {
                     if (!confirm(`Delete topic ${draft.topic}?`)) return;
                     try {
+                      const remaining = topics.find((item) => item.topic !== draft.topic);
                       await api.deleteTopic(draft.topic);
                       setSelected("");
                       setDraft(null);
-                      await load();
+                      if (remaining) {
+                        writeSelection(remaining.topic, undefined, true);
+                        await load(remaining.topic);
+                      } else {
+                        writeSelection("", undefined, true);
+                        await load();
+                      }
                     } catch (err) {
                       setError(err instanceof ApiError ? err.message : "delete failed");
                     }
@@ -189,6 +286,7 @@ export function SchedulesPage() {
                 key={route.severity}
                 topic={draft.topic}
                 route={route}
+                highlighted={severityParam === route.severity}
                 targets={targets}
                 ackSources={ackSources}
                 onChange={(next) => {
@@ -199,7 +297,8 @@ export function SchedulesPage() {
                 onSaveRoute={async () => {
                   try {
                     await api.putRoute(draft.topic, route.severity, route);
-                    await load();
+                    writeSelection(draft.topic, route.severity, true);
+                    await load(draft.topic);
                     setError("");
                   } catch (err) {
                     setError(err instanceof ApiError ? err.message : "route save failed");
@@ -208,7 +307,10 @@ export function SchedulesPage() {
                 onDeleteRoute={async () => {
                   try {
                     await api.deleteRoute(draft.topic, route.severity);
-                    await load();
+                    if (severityParam === route.severity) {
+                      writeSelection(draft.topic, undefined, true);
+                    }
+                    await load(draft.topic);
                   } catch (err) {
                     setError(err instanceof ApiError ? err.message : "route delete failed");
                   }
@@ -225,6 +327,7 @@ export function SchedulesPage() {
 function RouteEditor({
   topic,
   route,
+  highlighted,
   targets,
   ackSources,
   onChange,
@@ -233,6 +336,7 @@ function RouteEditor({
 }: {
   topic: string;
   route: Route;
+  highlighted: boolean;
   targets: Target[];
   ackSources: NamedAdapter[];
   onChange: (route: Route) => void;
@@ -240,7 +344,12 @@ function RouteEditor({
   onDeleteRoute: () => Promise<void>;
 }) {
   return (
-    <section className="space-y-3 rounded-xl border border-line bg-panel p-4">
+    <section
+      id={scheduleRouteId(route.severity)}
+      className={`scroll-mt-24 space-y-3 rounded-xl border bg-panel p-4 ${
+        highlighted ? "border-mint ring-2 ring-mint/40" : "border-line"
+      }`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <SeverityBadge severity={route.severity} />
