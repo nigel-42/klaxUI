@@ -83,7 +83,9 @@ Locked with Will on Dec 28, 2026:
 
 ## Compose example
 
-`docs/examples/compose/` deploys `ghcr.io/nigel-42/klaxoff:main` and `ghcr.io/nigel-42/klaxui:main` together. Klaxoff's admin API stays on the Compose network (`KLAXOFF_API_URL=http://klaxoff:8082`) and is not published to the host. klaxUI is published on `8083`. The Klaxoff `http` influent port is published so notices can be sent. An optional shared `KLAXOFF_API_TOKEN` is wired to both services through `.env`. Klaxoff SQLite uses a named volume at `/data`. Both services have healthchecks, and klaxUI uses `depends_on: condition: service_healthy`.
+`docs/examples/compose/` deploys `ghcr.io/nigel-42/klaxoff:main` and `ghcr.io/nigel-42/klaxui:main` together. Klaxoff's admin API stays on the Compose network (`KLAXOFF_API_URL=http://klaxoff:8082`) and is not published to the host. klaxUI is published on `8083`. The Klaxoff `http-ack` influent port is published so notices can be sent. An optional shared `KLAXOFF_API_TOKEN` is wired to both services through `.env`. Klaxoff SQLite uses a named volume at `/data`. Both services have healthchecks, and klaxUI uses `depends_on: condition: service_healthy`.
+
+The compose example uses Klaxoff's `http-ack` influent adapter; ack and resolve follow the [http-ack action flow](https://github.com/nigel-42/klaxoff/blob/main/docs/reference/builtin-adapters.md).
 
 The published `ghcr.io/nigel-42/klaxoff` image already sets `KLAXOFF_CONFIG=/etc/klaxoff/klaxoff.yaml`, `KLAXOFF_DATABASE_PATH=/data/klaxoff.db`, and `KLAXOFF_API_LISTEN=0.0.0.0:8082`. The Compose file leaves those image defaults unset. See [Klaxoff container image](https://github.com/nigel-42/klaxoff/blob/main/docs/reference/container.md).
 
