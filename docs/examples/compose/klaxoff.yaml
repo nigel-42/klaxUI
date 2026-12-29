@@ -1,14 +1,17 @@
 influent_plugins:
-  - http
+  - http-ack
 effluent_plugins:
   - slog
 
 influent_setup:
-  http:
+  http-ack:
     keys:
       - key: example-api-key
         sources:
           - example
+    ack_sources:
+      ops:
+        base_url: http://127.0.0.1:8081
 
 effluent_setup:
   slog:
@@ -23,7 +26,10 @@ setup_topics:
       - severity: critical
         levels:
           - level: 0
+            ack_timeout_seconds: 3600
+            ack_sources: ["http-ack/ops"]
             targets:
               - adapter: slog
                 target: stderr
                 repeat_seconds: 1800
+                resolution_notice: true
