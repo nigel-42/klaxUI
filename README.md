@@ -78,7 +78,9 @@ docker run --rm -p 8083:8083 \
   klaxui
 ```
 
-See `docker-compose.example.yml` for a compose layout wired to Klaxoff.
+Published images: `ghcr.io/nigel-42/klaxui`. Packages are private; `docker login ghcr.io` with a PAT that has `read:packages`. Tags are `main` and `sha-<short>` on `main`, and semver on `v*` tags. There is no `latest` tag before 1.0.
+
+See [docs/examples/compose/](docs/examples/compose/) for a Compose project that runs Klaxoff and klaxUI together.
 
 ## Tests
 

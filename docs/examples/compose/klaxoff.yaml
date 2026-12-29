@@ -1,0 +1,29 @@
+influent_plugins:
+  - http
+effluent_plugins:
+  - slog
+
+influent_setup:
+  http:
+    keys:
+      - key: example-api-key
+        sources:
+          - example
+
+effluent_setup:
+  slog:
+    targets:
+      stderr:
+        output: stderr
+        format: text
+
+setup_topics:
+  example:
+    routes:
+      - severity: critical
+        levels:
+          - level: 0
+            targets:
+              - adapter: slog
+                target: stderr
+                repeat_seconds: 1800

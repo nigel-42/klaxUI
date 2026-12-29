@@ -1,0 +1,41 @@
+services:
+  klaxoff:
+    image: ghcr.io/nigel-42/klaxoff:main
+    restart: unless-stopped
+    volumes:
+      - klaxoff-data:/data
+      - ./klaxoff.yaml:/etc/klaxoff/klaxoff.yaml:ro
+    environment:
+      KLAXOFF_CONFIG: /etc/klaxoff/klaxoff.yaml
+      KLAXOFF_DATABASE_PATH: /data/klaxoff.db
+      KLAXOFF_API_LISTEN: 0.0.0.0:8082
+      KLAXOFF_API_TOKEN: ${KLAXOFF_API_TOKEN:-}
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "/klaxoff", "healthcheck"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  klaxui:
+    image: ghcr.io/nigel-42/klaxui:main
+    restart: unless-stopped
+    ports:
+      - "8083:8083"
+    environment:
+      KLAXOFF_API_URL: http://klaxoff:8082
+      KLAXOFF_API_TOKEN: ${KLAXOFF_API_TOKEN:-}
+    depends_on:
+      klaxoff:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/klaxui", "healthcheck"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+volumes:
+  klaxoff-data:
