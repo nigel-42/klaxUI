@@ -11,6 +11,9 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
+
+	"github.com/nigel-42/klaxUI/internal/compat"
+	"github.com/nigel-42/klaxUI/internal/version"
 )
 
 var livePaths = []string{
@@ -33,6 +36,8 @@ type Snapshot struct {
 	Held      json.RawMessage            `json:"held"`
 	Outbox    json.RawMessage            `json:"outbox"`
 	Errors    map[string]string          `json:"errors,omitempty"`
+	KlaxUI    version.Info               `json:"klaxui"`
+	Klaxoff   compat.Status              `json:"klaxoff"`
 }
 
 // Hub polls Klaxoff and broadcasts snapshots to connected clients.
@@ -187,7 +192,46 @@ func (h *Hub) fetch(ctx context.Context) Snapshot {
 	if len(snap.Errors) == 0 {
 		snap.Errors = nil
 	}
+	snap.KlaxUI = version.Current()
+	snap.Klaxoff = h.fetchKlaxoffVersion(ctx)
 	return snap
+}
+
+func (h *Hub) fetchKlaxoffVersion(ctx context.Context) compat.Status {
+	raw, err := h.get(ctx, "/core/version")
+	if err != nil {
+		return compat.Unavailable()
+	}
+	var payload struct {
+		Version   string `json:"version"`
+		Commit    string `json:"commit"`
+		BuildTime string `json:"build_time"`
+	}
+	if err := json.Unmarshal(raw, &payload); err != nil || payload.Version == "" {
+		return compat.Unavailable()
+	}
+	return compat.FromVersion(payload.Version, payload.Commit, payload.BuildTime)
+}
+
+// VersionStatus returns the latest klaxUI and Klaxoff version payload.
+func (h *Hub) VersionStatus() map[string]any {
+	h.mu.Lock()
+	latest := append([]byte(nil), h.latest...)
+	h.mu.Unlock()
+	out := map[string]any{
+		"klaxui":  version.Current(),
+		"klaxoff": compat.Unavailable(),
+	}
+	if len(latest) == 0 {
+		return out
+	}
+	var snap Snapshot
+	if err := json.Unmarshal(latest, &snap); err != nil {
+		return out
+	}
+	out["klaxui"] = snap.KlaxUI
+	out["klaxoff"] = snap.Klaxoff
+	return out
 }
 
 func (h *Hub) get(ctx context.Context, path string) (json.RawMessage, error) {

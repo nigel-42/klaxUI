@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { NavLink } from "react-router-dom";
+import type { LiveSnapshot } from "../api/types";
 import type { ConnectionStatus } from "../hooks/useLiveState";
 import { StatusPill } from "./StatusPill";
+import { VersionBadge } from "./VersionBadge";
 
 const links = [
   { to: "/", label: "Cases", short: "Cases" },
@@ -14,9 +16,11 @@ const links = [
 
 export function Layout({
   status,
+  snapshot,
   children,
 }: {
   status: ConnectionStatus;
+  snapshot: LiveSnapshot | null;
   children: ReactNode;
 }) {
   const [collapsed, setCollapsed] = useState(false);
@@ -68,15 +72,25 @@ export function Layout({
             </NavLink>
           ))}
         </nav>
+        {!collapsed && (
+          <div className="border-t border-line px-3 py-3">
+            <VersionBadge klaxui={snapshot?.klaxui} klaxoff={snapshot?.klaxoff} />
+          </div>
+        )}
       </aside>
 
       <div className={`pb-20 md:pb-0 ${collapsed ? "md:pl-16" : "md:pl-56"}`}>
         <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-canvas/90 px-4 py-3 backdrop-blur">
-          <div className="md:hidden">
+          <div className="min-w-0 md:hidden">
             <div className="text-sm font-semibold">klaxUI</div>
-            <div className="text-xs text-mute">Live operations</div>
+            <VersionBadge compact klaxui={snapshot?.klaxui} klaxoff={snapshot?.klaxoff} />
           </div>
-          <div className="hidden md:block" aria-hidden="true" />
+          {collapsed && (
+            <div className="hidden min-w-0 md:block">
+              <VersionBadge klaxui={snapshot?.klaxui} klaxoff={snapshot?.klaxoff} />
+            </div>
+          )}
+          {!collapsed && <div className="hidden md:block" aria-hidden="true" />}
           <StatusPill status={status} />
         </header>
         <main className="px-4 py-4">{children}</main>

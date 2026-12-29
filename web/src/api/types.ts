@@ -254,6 +254,20 @@ export interface HTTPAckAdapterConfig extends HTTPAdapterConfig {
   ack_sources: Record<string, { base_url: string }>;
 }
 
+export interface VersionInfo {
+  version: string;
+  commit: string;
+  build_time: string;
+}
+
+export interface KlaxoffVersionStatus {
+  version?: string;
+  commit?: string;
+  build_time?: string;
+  state: "in_range" | "out_of_range" | "unavailable" | "dev" | string;
+  supported_range: string;
+}
+
 export interface LiveSnapshot {
   type: string;
   fetched_at: string;
@@ -264,6 +278,8 @@ export interface LiveSnapshot {
   held: HeldMessage[] | null;
   outbox: OutboxEntry[] | null;
   errors?: Record<string, string>;
+  klaxui?: VersionInfo;
+  klaxoff?: KlaxoffVersionStatus;
 }
 
 export const SEVERITIES: Severity[] = ["info", "warning", "error", "critical"];

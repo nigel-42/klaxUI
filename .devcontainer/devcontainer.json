@@ -1,0 +1,15 @@
+{
+  "name": "klaxUI",
+  "image": "golang:1.22.2",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "22"
+    }
+  },
+  "postCreateCommand": "make build",
+  "customizations": {
+    "vscode": {
+      "extensions": ["golang.go"]
+    }
+  }
+}

@@ -11,7 +11,7 @@ import { TargetsPage } from "./pages/TargetsPage";
 export default function App() {
   const { snapshot, status } = useLiveState();
   return (
-    <Layout status={status}>
+    <Layout status={status} snapshot={snapshot}>
       <Routes>
         <Route path="/" element={<CasesPage snapshot={snapshot} />} />
         <Route path="/cases/:id" element={<CasesPage snapshot={snapshot} />} />

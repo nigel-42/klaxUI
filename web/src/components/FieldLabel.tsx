@@ -26,12 +26,23 @@ export function FieldLabel({
   );
 }
 
-export function FieldTooltip({ field, text }: { field: string; text: string }) {
+export function FieldTooltip({
+  field,
+  text,
+  label,
+  compact = false,
+}: {
+  field?: string;
+  text: string;
+  label?: string;
+  compact?: boolean;
+}) {
   const tooltipId = useId();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLSpanElement>(null);
   const tip = useRef<HTMLSpanElement>(null);
   const [shiftLeft, setShiftLeft] = useState(false);
+  const [openUp, setOpenUp] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -56,14 +67,17 @@ export function FieldTooltip({ field, text }: { field: string; text: string }) {
     }
     const rect = tip.current.getBoundingClientRect();
     setShiftLeft(rect.right > window.innerWidth - 8);
+    setOpenUp(rect.bottom > window.innerHeight - 8);
   }, [open]);
 
   return (
     <span ref={root} className="relative inline-flex">
       <button
         type="button"
-        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-line text-xs text-mute hover:text-ink"
-        aria-label={`Help for ${fieldLabel(field)}`}
+        className={`inline-flex items-center justify-center rounded-full border border-line text-xs text-mute hover:text-ink ${
+          compact ? "min-h-11 min-w-11 md:h-7 md:w-7 md:min-h-0 md:min-w-0" : "min-h-11 min-w-11"
+        }`}
+        aria-label={`Help for ${label ?? fieldLabel(field ?? "")}`}
         aria-expanded={open}
         aria-controls={tooltipId}
         aria-describedby={open ? tooltipId : undefined}
@@ -91,9 +105,9 @@ export function FieldTooltip({ field, text }: { field: string; text: string }) {
           ref={tip}
           id={tooltipId}
           role="tooltip"
-          className={`absolute top-full z-30 mt-1 w-56 max-w-[calc(100vw-2rem)] rounded border border-line bg-raised p-2 text-left text-xs text-ink shadow-lg ${
-            shiftLeft ? "right-0" : "left-0"
-          }`}
+          className={`absolute z-30 w-56 max-w-[calc(100vw-2rem)] rounded border border-line bg-raised p-2 text-left text-xs text-ink shadow-lg ${
+            openUp ? "bottom-full mb-1" : "top-full mt-1"
+          } ${shiftLeft ? "right-0" : "left-0"}`}
         >
           {text}
         </span>
