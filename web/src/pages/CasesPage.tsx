@@ -4,6 +4,7 @@ import { api, ApiError } from "../api/client";
 import type { CaseDetail, CaseSummary, LiveSnapshot, Target } from "../api/types";
 import { Modal } from "../components/Modal";
 import { SeverityBadge } from "../components/SeverityBadge";
+import { scheduleHref } from "../lib/schedules";
 import { elapsed, formatWhen } from "../lib/time";
 
 export function CasesPage({ snapshot }: { snapshot: LiveSnapshot | null }) {
@@ -103,8 +104,17 @@ export function CasesPage({ snapshot }: { snapshot: LiveSnapshot | null }) {
                       {item.title || item.subject}
                     </Link>
                   </div>
-                  <div className="mt-1 font-mono text-xs text-mute">
-                    #{item.id} · {item.topic} · {item.source}/{item.subject}
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-mute">
+                    <span className="font-mono">#{item.id}</span>
+                    <Link
+                      to={scheduleHref(item.topic, item.severity)}
+                      className="inline-flex min-h-11 items-center rounded border border-line px-3 py-2 font-mono text-sm text-ink hover:border-mint hover:text-mint"
+                    >
+                      {item.topic} · {item.severity}
+                    </Link>
+                    <span className="font-mono">
+                      {item.source}/{item.subject}
+                    </span>
                   </div>
                 </div>
                 <div className="text-right text-xs text-mute">
@@ -115,18 +125,21 @@ export function CasesPage({ snapshot }: { snapshot: LiveSnapshot | null }) {
               {item.body && <p className="mt-2 text-sm text-mute">{item.body}</p>}
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
-                  className="rounded bg-mint px-3 py-2 text-sm font-medium text-canvas"
+                  className="min-h-11 rounded bg-mint px-3 py-2 text-sm font-medium text-canvas"
                   onClick={() => setAckCase(item)}
                 >
                   Ack
                 </button>
                 <button
-                  className="rounded border border-line px-3 py-2 text-sm"
+                  className="min-h-11 rounded border border-line px-3 py-2 text-sm"
                   onClick={() => setResolveCase(item)}
                 >
                   Resolve
                 </button>
-                <Link to={`/cases/${item.id}`} className="rounded border border-line px-3 py-2 text-sm">
+                <Link
+                  to={`/cases/${item.id}`}
+                  className="inline-flex min-h-11 items-center rounded border border-line px-3 py-2 text-sm"
+                >
                   Detail
                 </Link>
               </div>
@@ -269,7 +282,14 @@ function CaseDetailPanel({
           </div>
           <dl className="grid gap-1 font-mono text-xs text-mute sm:grid-cols-2">
             <div>id {detail.id}</div>
-            <div>topic {detail.topic}</div>
+            <div className="sm:col-span-2">
+              <Link
+                to={scheduleHref(detail.topic, detail.severity)}
+                className="inline-flex min-h-11 items-center rounded border border-line px-3 py-2 text-sm text-ink hover:border-mint hover:text-mint"
+              >
+                {detail.topic} · {detail.severity}
+              </Link>
+            </div>
             <div>source {detail.source}</div>
             <div>subject {detail.subject}</div>
             <div>started {formatWhen(detail.started_at)}</div>
@@ -316,10 +336,10 @@ function CaseDetailPanel({
             </div>
           </div>
           <div className="flex gap-2">
-            <button className="rounded bg-mint px-3 py-2 text-sm font-medium text-canvas" onClick={onAck}>
+            <button className="min-h-11 rounded bg-mint px-3 py-2 text-sm font-medium text-canvas" onClick={onAck}>
               Ack
             </button>
-            <button className="rounded border border-line px-3 py-2 text-sm" onClick={onResolve}>
+            <button className="min-h-11 rounded border border-line px-3 py-2 text-sm" onClick={onResolve}>
               Resolve
             </button>
           </div>
