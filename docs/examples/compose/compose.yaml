@@ -6,9 +6,6 @@ services:
       - klaxoff-data:/data
       - ./klaxoff.yaml:/etc/klaxoff/klaxoff.yaml:ro
     environment:
-      KLAXOFF_CONFIG: /etc/klaxoff/klaxoff.yaml
-      KLAXOFF_DATABASE_PATH: /data/klaxoff.db
-      KLAXOFF_API_LISTEN: 0.0.0.0:8082
       KLAXOFF_API_TOKEN: ${KLAXOFF_API_TOKEN:-}
     ports:
       - "8080:8080"
