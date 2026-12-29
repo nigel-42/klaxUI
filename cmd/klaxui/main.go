@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -15,6 +16,7 @@ import (
 	"github.com/nigel-42/klaxUI/internal/hub"
 	"github.com/nigel-42/klaxUI/internal/proxy"
 	"github.com/nigel-42/klaxUI/internal/server"
+	"github.com/nigel-42/klaxUI/internal/version"
 	"github.com/nigel-42/klaxUI/web"
 )
 
@@ -22,8 +24,15 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
 		os.Exit(healthcheck.Main(os.Args[2:], os.Getenv, os.Stderr))
 	}
+	if len(os.Args) > 1 && os.Args[1] == "version" {
+		info := version.Current()
+		_, _ = fmt.Fprintf(os.Stdout, "%s %s %s\n", info.Version, info.Commit, info.BuildTime)
+		return
+	}
 
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	info := version.Current()
+	logger.Info("klaxUI starting", "version", info.Version, "commit", info.Commit, "build_time", info.BuildTime)
 	cfg, err := config.Load(os.Args[1:], os.Getenv)
 	if err != nil {
 		logger.Error("config", "err", err)

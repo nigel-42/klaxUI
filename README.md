@@ -1,8 +1,11 @@
 # klaxUI
 
+[![container](https://github.com/nigel-42/klaxUI/actions/workflows/container.yml/badge.svg?branch=main)](https://github.com/nigel-42/klaxUI/actions/workflows/container.yml)
+[![release-please](https://github.com/nigel-42/klaxUI/actions/workflows/release-please.yml/badge.svg?branch=main)](https://github.com/nigel-42/klaxUI/actions/workflows/release-please.yml)
+
 Operator console for [Klaxoff](https://github.com/nigel-42/klaxoff). A Go BFF serves a dark-mode React SPA, reverse-proxies the Klaxoff Admin API, and streams live case, health, adapter, and queue state over WebSocket.
 
-Design decisions, MVP goals, and architecture: [docs/design.md](docs/design.md).
+Design decisions, MVP goals, and architecture: [docs/design.md](docs/design.md). Release process: [docs/releasing.md](docs/releasing.md). CI and release tables: [docs/reference/ci-and-releases.md](docs/reference/ci-and-releases.md).
 
 Klaxoff contracts always follow the newest docs on `main`:
 
@@ -32,7 +35,9 @@ Klaxoff Admin API should already be listening (default `127.0.0.1:8082`).
 # BFF
 export KLAXOFF_API_URL=http://127.0.0.1:8082
 # export KLAXOFF_API_TOKEN=...   # if Klaxoff api_token is set
-CGO_ENABLED=0 go run ./cmd/klaxui
+make build && ./klaxui
+# or, without stamping a version:
+# CGO_ENABLED=0 go run ./cmd/klaxui
 
 # SPA with hot reload (separate terminal). Vite proxies /api and /ws to :8083.
 cd web
@@ -78,7 +83,7 @@ docker run --rm -p 8083:8083 \
   klaxui
 ```
 
-Published images: `ghcr.io/nigel-42/klaxui`. Packages are private; `docker login ghcr.io` with a PAT that has `read:packages`. Tags are `main` and `sha-<short>` on `main`, and semver on `v*` tags. There is no `latest` tag before 1.0.
+Published images: `ghcr.io/nigel-42/klaxui`. Packages are private; `docker login ghcr.io` with a PAT that has `read:packages`. Tags are `main` and `sha-<short>` on `main`, and semver on releases. There is no `latest` tag before 1.0. See [docs/releasing.md](docs/releasing.md) and [docs/reference/ci-and-releases.md](docs/reference/ci-and-releases.md).
 
 See [docs/examples/compose/](docs/examples/compose/) for a Compose project that runs Klaxoff and klaxUI together.
 

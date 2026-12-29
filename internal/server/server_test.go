@@ -9,6 +9,19 @@ import (
 	"testing/fstest"
 )
 
+func TestVersionEndpointWithoutHub(t *testing.T) {
+	h := New(Options{})
+	req := httptest.NewRequest(http.MethodGet, "/version", nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d", rec.Code)
+	}
+	if !strings.Contains(rec.Body.String(), `"unavailable"`) {
+		t.Fatalf("body = %s", rec.Body.String())
+	}
+}
+
 func TestHealthz(t *testing.T) {
 	h := New(Options{})
 	req := httptest.NewRequest(http.MethodGet, "/healthz", nil)
