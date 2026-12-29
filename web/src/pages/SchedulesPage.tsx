@@ -14,7 +14,82 @@ import { SEVERITIES } from "../api/types";
 import { SeverityBadge } from "../components/SeverityBadge";
 import { scheduleHref, scheduleRouteId } from "../lib/schedules";
 
-const emptyLevel = (): EscalationLevel => ({
+type EditorTarget = LevelTarget & { consolidate_messages: boolean };
+type EditorLevel = Omit<EscalationLevel, "targets"> & { targets: EditorTarget[] };
+type EditorRoute = Omit<Route, "levels"> & { levels: EditorLevel[] };
+type EditorTopic = Omit<TopicConfig, "routes"> & { routes: EditorRoute[] };
+
+const hasConsolidationValues = (target: LevelTarget) =>
+  target.consolidation_quantity != null || target.consolidation_period_seconds != null;
+
+const hydrateTarget = (target: LevelTarget): EditorTarget => ({
+  ...target,
+  consolidate_messages: hasConsolidationValues(target),
+});
+
+const hydrateTopic = (topic: TopicConfig): EditorTopic => ({
+  ...topic,
+  routes: topic.routes.map((route) => ({
+    ...route,
+    levels: route.levels.map((level) => ({
+      ...level,
+      targets: level.targets.map(hydrateTarget),
+    })),
+  })),
+});
+
+const serializeTarget = (target: EditorTarget): LevelTarget => {
+  const { consolidate_messages, ...rest } = target;
+  if (!consolidate_messages) {
+    return { ...rest, consolidation_quantity: null, consolidation_period_seconds: null };
+  }
+  return rest;
+};
+
+const serializeRoute = (route: EditorRoute): Route => ({
+  ...route,
+  levels: route.levels.map((level) => ({
+    ...level,
+    targets: level.targets.map(serializeTarget),
+  })),
+});
+
+const serializeTopic = (topic: EditorTopic): TopicConfig => ({
+  ...topic,
+  routes: topic.routes.map(serializeRoute),
+});
+
+const consolidationError = (target: EditorTarget): string | null => {
+  if (!target.consolidate_messages) return null;
+  if (target.consolidation_quantity == null || target.consolidation_period_seconds == null) {
+    return "Enter both consolidation quantity and period.";
+  }
+  return null;
+};
+
+const topicConsolidationError = (topic: EditorTopic): string | null => {
+  for (const route of topic.routes) {
+    for (const level of route.levels) {
+      for (const target of level.targets) {
+        const message = consolidationError(target);
+        if (message) return `${route.severity} / ${target.adapter}/${target.target}: ${message}`;
+      }
+    }
+  }
+  return null;
+};
+
+const routeConsolidationError = (route: EditorRoute): string | null => {
+  for (const level of route.levels) {
+    for (const target of level.targets) {
+      const message = consolidationError(target);
+      if (message) return `${target.adapter}/${target.target}: ${message}`;
+    }
+  }
+  return null;
+};
+
+const emptyLevel = (): EditorLevel => ({
   level: 0,
   duration_seconds: 300,
   skip_cross_topic: false,
@@ -23,7 +98,7 @@ const emptyLevel = (): EscalationLevel => ({
   targets: [],
 });
 
-const emptyRoute = (severity: string): Route => ({
+const emptyRoute = (severity: string): EditorRoute => ({
   severity,
   one_time: false,
   levels: [emptyLevel()],
@@ -37,7 +112,8 @@ export function SchedulesPage() {
   const [topics, setTopics] = useState<TopicConfig[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [selected, setSelected] = useState<string>("");
-  const [draft, setDraft] = useState<TopicConfig | null>(null);
+  const [draft, setDraft] = useState<EditorTopic | null>(null);
+  const [showConsolidationErrors, setShowConsolidationErrors] = useState(false);
   const [targets, setTargets] = useState<Target[]>([]);
   const [ackSources, setAckSources] = useState<NamedAdapter[]>([]);
   const [error, setError] = useState("");
@@ -63,7 +139,7 @@ export function SchedulesPage() {
       const current = full.find((item) => item.topic === want);
       if (current) {
         setSelected(current.topic);
-        setDraft(structuredClone(current));
+        setDraft(hydrateTopic(structuredClone(current)));
       } else {
         setSelected("");
         setDraft(null);
@@ -73,7 +149,7 @@ export function SchedulesPage() {
     const current = full[0];
     if (current) {
       setSelected(current.topic);
-      setDraft(structuredClone(current));
+      setDraft(hydrateTopic(structuredClone(current)));
       writeSelection(current.topic, undefined, true);
     } else {
       setSelected("");
@@ -94,7 +170,7 @@ export function SchedulesPage() {
       const current = topics.find((item) => item.topic === topicParam);
       if (current) {
         setSelected(current.topic);
-        setDraft((prev) => (prev?.topic === current.topic ? prev : structuredClone(current)));
+        setDraft((prev) => (prev?.topic === current.topic ? prev : hydrateTopic(structuredClone(current))));
       } else {
         setSelected("");
         setDraft(null);
@@ -105,7 +181,7 @@ export function SchedulesPage() {
     const current = topics[0];
     if (current) {
       setSelected(current.topic);
-      setDraft(structuredClone(current));
+      setDraft(hydrateTopic(structuredClone(current)));
       writeSelection(current.topic, undefined, true);
     } else {
       setSelected("");
@@ -131,10 +207,17 @@ export function SchedulesPage() {
 
   const saveTopic = async () => {
     if (!draft) return;
+    const consolidationIssue = topicConsolidationError(draft);
+    if (consolidationIssue) {
+      setShowConsolidationErrors(true);
+      setError(consolidationIssue);
+      return;
+    }
     setBusy(true);
     try {
-      const saved = await api.putTopic(draft.topic, draft);
+      const saved = await api.putTopic(draft.topic, serializeTopic(draft));
       setError("");
+      setShowConsolidationErrors(false);
       await load(saved.topic);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "save failed");
@@ -158,7 +241,7 @@ export function SchedulesPage() {
             if (!name) return;
             setBusy(true);
             try {
-              await api.putTopic(name, { topic: name, routes: [emptyRoute("warning")] });
+              await api.putTopic(name, { topic: name, routes: [serializeRoute(emptyRoute("warning"))] });
               setNewTopic("");
               writeSelection(name);
               await load(name);
@@ -213,7 +296,8 @@ export function SchedulesPage() {
               onClick={() => {
                 writeSelection(topic.topic);
                 setSelected(topic.topic);
-                setDraft(structuredClone(topic));
+                setDraft(hydrateTopic(structuredClone(topic)));
+                setShowConsolidationErrors(false);
               }}
             >
               {topic.topic}
@@ -287,6 +371,7 @@ export function SchedulesPage() {
                 topic={draft.topic}
                 route={route}
                 highlighted={severityParam === route.severity}
+                showConsolidationErrors={showConsolidationErrors}
                 targets={targets}
                 ackSources={ackSources}
                 onChange={(next) => {
@@ -295,11 +380,18 @@ export function SchedulesPage() {
                   setDraft({ ...draft, routes });
                 }}
                 onSaveRoute={async () => {
+                  const consolidationIssue = routeConsolidationError(route);
+                  if (consolidationIssue) {
+                    setShowConsolidationErrors(true);
+                    setError(consolidationIssue);
+                    return;
+                  }
                   try {
-                    await api.putRoute(draft.topic, route.severity, route);
+                    await api.putRoute(draft.topic, route.severity, serializeRoute(route));
                     writeSelection(draft.topic, route.severity, true);
                     await load(draft.topic);
                     setError("");
+                    setShowConsolidationErrors(false);
                   } catch (err) {
                     setError(err instanceof ApiError ? err.message : "route save failed");
                   }
@@ -328,6 +420,7 @@ function RouteEditor({
   topic,
   route,
   highlighted,
+  showConsolidationErrors,
   targets,
   ackSources,
   onChange,
@@ -335,11 +428,12 @@ function RouteEditor({
   onDeleteRoute,
 }: {
   topic: string;
-  route: Route;
+  route: EditorRoute;
   highlighted: boolean;
+  showConsolidationErrors: boolean;
   targets: Target[];
   ackSources: NamedAdapter[];
-  onChange: (route: Route) => void;
+  onChange: (route: EditorRoute) => void;
   onSaveRoute: () => Promise<void>;
   onDeleteRoute: () => Promise<void>;
 }) {
@@ -371,6 +465,7 @@ function RouteEditor({
         <LevelEditor
           key={`${level.level}-${index}`}
           level={level}
+          showConsolidationErrors={showConsolidationErrors}
           targets={targets}
           ackSources={ackSources}
           onChange={(next) => {
@@ -412,15 +507,17 @@ function RouteEditor({
 
 function LevelEditor({
   level,
+  showConsolidationErrors,
   targets,
   ackSources,
   onChange,
   onRemove,
 }: {
-  level: EscalationLevel;
+  level: EditorLevel;
+  showConsolidationErrors: boolean;
   targets: Target[];
   ackSources: NamedAdapter[];
-  onChange: (level: EscalationLevel) => void;
+  onChange: (level: EditorLevel) => void;
   onRemove: () => void;
 }) {
   const ackNames = ackSources.map((item) => `${item.adapter}/${item.name}`);
@@ -485,6 +582,7 @@ function LevelEditor({
         <TargetEditor
           key={`${target.adapter}/${target.target}-${index}`}
           target={target}
+          showConsolidationErrors={showConsolidationErrors}
           published={targets}
           onChange={(next) => {
             const nextTargets = level.targets.slice();
@@ -512,6 +610,7 @@ function LevelEditor({
                   resolution_notice: false,
                   consolidation_quantity: null,
                   consolidation_period_seconds: null,
+                  consolidate_messages: false,
                   mutes: [],
                 },
               ],
@@ -530,16 +629,19 @@ function LevelEditor({
 
 function TargetEditor({
   target,
+  showConsolidationErrors,
   published,
   onChange,
   onRemove,
 }: {
-  target: LevelTarget;
+  target: EditorTarget;
+  showConsolidationErrors: boolean;
   published: Target[];
-  onChange: (target: LevelTarget) => void;
+  onChange: (target: EditorTarget) => void;
   onRemove: () => void;
 }) {
   const picked = `${target.adapter}/${target.target}`;
+  const consolidationIssue = showConsolidationErrors ? consolidationError(target) : null;
   return (
     <div className="space-y-2 rounded border border-line bg-panel p-3">
       <div className="grid gap-2 sm:grid-cols-2">
@@ -568,18 +670,40 @@ function TargetEditor({
           value={target.repeat_seconds}
           onChange={(value) => onChange({ ...target, repeat_seconds: value })}
         />
-        <NumberField
-          label="consolidation_quantity"
-          value={target.consolidation_quantity}
-          onChange={(value) => onChange({ ...target, consolidation_quantity: value })}
-        />
-        <NumberField
-          label="consolidation_period_seconds"
-          value={target.consolidation_period_seconds}
-          onChange={(value) => onChange({ ...target, consolidation_period_seconds: value })}
-        />
       </div>
-      <label className="flex items-center gap-2 text-sm">
+      <label className="flex min-h-11 items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          className="h-4 w-4"
+          checked={target.consolidate_messages}
+          onChange={(e) => {
+            const checked = e.target.checked;
+            onChange({
+              ...target,
+              consolidate_messages: checked,
+              consolidation_quantity: checked ? target.consolidation_quantity : null,
+              consolidation_period_seconds: checked ? target.consolidation_period_seconds : null,
+            });
+          }}
+        />
+        Consolidate messages
+      </label>
+      {target.consolidate_messages && (
+        <div className="grid gap-2 sm:grid-cols-2">
+          <NumberField
+            label="consolidation_quantity"
+            value={target.consolidation_quantity}
+            onChange={(value) => onChange({ ...target, consolidation_quantity: value })}
+          />
+          <NumberField
+            label="consolidation_period_seconds"
+            value={target.consolidation_period_seconds}
+            onChange={(value) => onChange({ ...target, consolidation_period_seconds: value })}
+          />
+        </div>
+      )}
+      {consolidationIssue && <p className="text-sm text-critical">{consolidationIssue}</p>}
+      <label className="flex min-h-11 items-center gap-2 text-sm">
         <input
           type="checkbox"
           checked={target.resolution_notice}
