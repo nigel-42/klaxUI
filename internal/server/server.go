@@ -26,6 +26,14 @@ func New(opts Options) http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
 	})
+	mux.HandleFunc("GET /version", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if opts.Hub == nil {
+			_ = json.NewEncoder(w).Encode(map[string]any{"klaxoff": map[string]string{"state": "unavailable"}})
+			return
+		}
+		_ = json.NewEncoder(w).Encode(opts.Hub.VersionStatus())
+	})
 	if opts.Proxy != nil {
 		mux.Handle("/api/", opts.Proxy)
 	}
@@ -38,7 +46,7 @@ func New(opts Options) http.Handler {
 
 func spaHandler(static fs.FS) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/api" || strings.HasPrefix(r.URL.Path, "/api/") || r.URL.Path == "/ws" || r.URL.Path == "/healthz" {
+		if r.URL.Path == "/api" || strings.HasPrefix(r.URL.Path, "/api/") || r.URL.Path == "/ws" || r.URL.Path == "/healthz" || r.URL.Path == "/version" {
 			http.NotFound(w, r)
 			return
 		}
