@@ -52,9 +52,27 @@ Open `http://127.0.0.1:8083`.
 
 ## Docker
 
+No local Go or npm is required to test, build, or run klaxUI. The Dockerfile uses `golang:1.22.2` to match `go.mod`.
+
+Run the frontend typecheck, SPA build, and both Go test modes (`go test ./...` and `CGO_ENABLED=0 go test ./...` with the embedded `web/dist`):
+
+```bash
+docker build --target test .
+```
+
+Extract a static linux binary (defaults to the builder's `TARGETARCH`; pass `--platform` for the other architecture):
+
+```bash
+docker build --target binary --output type=local,dest=./bin .
+./bin/klaxui
+```
+
+Build and run the distroless runtime image (`gcr.io/distroless/static-debian12:nonroot`). The image `HEALTHCHECK` runs `klaxui healthcheck`, which GETs `/healthz` on `KLAXUI_LISTEN` and dials loopback when the listen host is empty or a wildcard:
+
 ```bash
 docker build -t klaxui .
 docker run --rm -p 8083:8083 \
+  --add-host=host.docker.internal:host-gateway \
   -e KLAXOFF_API_URL=http://host.docker.internal:8082 \
   -e KLAXOFF_API_TOKEN= \
   klaxui
