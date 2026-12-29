@@ -81,7 +81,9 @@ ACK_URL=$(docker compose logs --no-log-prefix klaxoff | grep -o ' ack=[^ ]*' | t
 curl -i -X POST -d actor=will "$ACK_URL"
 ```
 
-A successful action returns `200` and `{"status":"ok"}`. A closed case returns `409`.
+A successful action returns `200` and `{"status":"ok"}`. After the case closes, its action links stop working: a repeat POST returns `404` `invalid action token`, because Klaxoff deletes a case's action tokens when it closes.
+
+The commands read the newest slog delivery line, so run them after the notify has been delivered; links from an earlier, closed case return `404`.
 
 ### Resolve via action link
 
@@ -90,7 +92,7 @@ RESOLVE_URL=$(docker compose logs --no-log-prefix klaxoff | grep -o ' resolve=[^
 curl -i -X POST -d actor=will "$RESOLVE_URL"
 ```
 
-Opening the resolve URL in a browser also shows the confirmation page. A successful action returns `200` and `{"status":"ok"}`. A closed case returns `409`.
+Opening the resolve URL in a browser also shows the confirmation page. A successful action returns `200` and `{"status":"ok"}`. After the case closes, its action links stop working: a repeat POST returns `404` `invalid action token`, because Klaxoff deletes a case's action tokens when it closes.
 
 ### Source-side resolve
 
@@ -106,8 +108,7 @@ curl -i -X POST http://127.0.0.1:8081/v1/notices \
     "type": "klaxoff.resolve",
     "subject": "test-alert",
     "time": "'"$(date -u +%Y-%m-%dT%H:%M:%SZ)"'",
-    "topic": "example",
-    "severity": "critical"
+    "topic": "example"
   }'
 ```
 
