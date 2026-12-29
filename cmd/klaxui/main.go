@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/nigel-42/klaxUI/internal/config"
+	"github.com/nigel-42/klaxUI/internal/healthcheck"
 	"github.com/nigel-42/klaxUI/internal/hub"
 	"github.com/nigel-42/klaxUI/internal/proxy"
 	"github.com/nigel-42/klaxUI/internal/server"
@@ -18,6 +19,10 @@ import (
 )
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
+		os.Exit(healthcheck.Main(os.Args[2:], os.Getenv, os.Stderr))
+	}
+
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
 	cfg, err := config.Load(os.Args[1:], os.Getenv)
 	if err != nil {
