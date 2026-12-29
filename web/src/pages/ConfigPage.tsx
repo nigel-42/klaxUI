@@ -236,6 +236,68 @@ function QueueTable({
   );
 }
 
+const LOG_FETCH_PAGE = 1000;
+
+// Klaxoff GET /core/logs/input and /core/logs/output only accept after_id
+// (rows with id greater than the cursor), ORDER BY id ascending, limit, since,
+// and until. There is no newest-first order and no before_id cursor. The
+// console walks those oldest-first pages, sorts by id descending, and
+// paginates locally so page 1 is the most recent matching events.
+async function fetchAllInputLogs(filters: {
+  after_id?: number;
+  since?: string;
+  until?: string;
+}): Promise<InputLogEntry[]> {
+  const all: InputLogEntry[] = [];
+  let after = filters.after_id;
+  for (;;) {
+    const page = await api.inputLogs({
+      after_id: after,
+      limit: LOG_FETCH_PAGE,
+      since: filters.since,
+      until: filters.until,
+    });
+    all.push(...page);
+    if (page.length < LOG_FETCH_PAGE) break;
+    after = page[page.length - 1]?.id;
+    if (after === undefined) break;
+  }
+  return all.sort((a, b) => b.id - a.id);
+}
+
+async function fetchAllOutputLogs(filters: {
+  after_id?: number;
+  since?: string;
+  until?: string;
+  case_id?: number;
+  target?: string;
+  result?: string;
+}): Promise<OutputLogEntry[]> {
+  const all: OutputLogEntry[] = [];
+  let after = filters.after_id;
+  for (;;) {
+    const page = await api.outputLogs({
+      after_id: after,
+      limit: LOG_FETCH_PAGE,
+      since: filters.since,
+      until: filters.until,
+      case_id: filters.case_id,
+      target: filters.target,
+      result: filters.result,
+    });
+    all.push(...page);
+    if (page.length < LOG_FETCH_PAGE) break;
+    after = page[page.length - 1]?.id;
+    if (after === undefined) break;
+  }
+  return all.sort((a, b) => b.id - a.id);
+}
+
+function pageSizeOf(limit: number): number {
+  if (!Number.isFinite(limit) || limit < 1) return 100;
+  return Math.min(1000, Math.floor(limit));
+}
+
 function LogsPanel() {
   const [kind, setKind] = useState<"input" | "output">("input");
   const [limit, setLimit] = useState(100);
@@ -247,26 +309,24 @@ function LogsPanel() {
   const [result, setResult] = useState("");
   const [input, setInput] = useState<InputLogEntry[]>([]);
   const [output, setOutput] = useState<OutputLogEntry[]>([]);
+  const [page, setPage] = useState(0);
   const [error, setError] = useState("");
   const [prune, setPrune] = useState("");
 
-  const load = async (nextAfter?: string) => {
-    const after = nextAfter ?? afterID;
+  const load = async (nextPage = 0) => {
     try {
       if (kind === "input") {
         setInput(
-          await api.inputLogs({
-            after_id: after ? Number(after) : undefined,
-            limit,
+          await fetchAllInputLogs({
+            after_id: afterID ? Number(afterID) : undefined,
             since: since || undefined,
             until: until || undefined,
           }),
         );
       } else {
         setOutput(
-          await api.outputLogs({
-            after_id: after ? Number(after) : undefined,
-            limit,
+          await fetchAllOutputLogs({
+            after_id: afterID ? Number(afterID) : undefined,
             since: since || undefined,
             until: until || undefined,
             case_id: caseID ? Number(caseID) : undefined,
@@ -275,6 +335,7 @@ function LogsPanel() {
           }),
         );
       }
+      setPage(nextPage);
       setError("");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "log query failed");
@@ -282,10 +343,15 @@ function LogsPanel() {
   };
 
   useEffect(() => {
-    load().catch(() => undefined);
+    load(0).catch(() => undefined);
   }, [kind]);
 
-  const lastID = kind === "input" ? input.at(-1)?.id : output.at(-1)?.id;
+  const pageSize = pageSizeOf(limit);
+  const rows = kind === "input" ? input : output;
+  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize) || 1);
+  const safePage = Math.min(page, pageCount - 1);
+  const visibleInput = input.slice(safePage * pageSize, safePage * pageSize + pageSize);
+  const visibleOutput = output.slice(safePage * pageSize, safePage * pageSize + pageSize);
 
   return (
     <div className="space-y-3">
@@ -305,7 +371,7 @@ function LogsPanel() {
                 [resultPass.input_error, resultPass.output_error, resultPass.token_error].filter(Boolean).join(" · ") ||
                   "Prune pass completed",
               );
-              await load();
+              await load(0);
             } catch (err) {
               setError(err instanceof ApiError ? err.message : "prune failed");
             }
@@ -327,40 +393,50 @@ function LogsPanel() {
           </>
         )}
       </div>
-      <div className="flex gap-2">
-        <button className="rounded border border-line px-3 py-2 text-sm" onClick={() => load()}>
+      <div className="flex flex-wrap gap-2">
+        <button className="rounded border border-line px-3 py-2 text-sm" onClick={() => load(0)}>
           Apply filters
         </button>
         <button
           className="rounded border border-line px-3 py-2 text-sm"
-          disabled={!lastID}
-          onClick={() => {
-            if (!lastID) return;
-            setAfterID(String(lastID));
-            load(String(lastID));
-          }}
+          disabled={safePage <= 0}
+          onClick={() => setPage((current) => Math.max(0, current - 1))}
+        >
+          Previous page
+        </button>
+        <button
+          className="rounded border border-line px-3 py-2 text-sm"
+          disabled={safePage >= pageCount - 1 || rows.length === 0}
+          onClick={() => setPage((current) => current + 1)}
         >
           Next page
         </button>
+        <span className="self-center text-xs text-mute">
+          Newest first · page {safePage + 1} of {pageCount}
+        </span>
       </div>
       {error && <p className="text-sm text-critical">{error}</p>}
       {prune && <p className="text-sm text-mute">{prune}</p>}
       {kind === "input" ? (
-        <div className="space-y-2">
-          {input.map((entry) => (
-            <article key={entry.id} className="rounded-xl border border-line bg-panel p-3">
-              <div className="font-mono text-xs text-mute">
-                #{entry.id} · {formatWhen(entry.received_at)}
-              </div>
-              <pre className="mt-2 overflow-x-auto whitespace-pre-wrap font-mono text-xs">{entry.payload}</pre>
-            </article>
-          ))}
-        </div>
+        visibleInput.length === 0 ? (
+          <div className="rounded-xl border border-line bg-panel p-6 text-sm text-mute">No input log rows.</div>
+        ) : (
+          <div className="space-y-2">
+            {visibleInput.map((entry) => (
+              <article key={entry.id} className="rounded-xl border border-line bg-panel p-3">
+                <div className="font-mono text-xs text-mute">
+                  #{entry.id} · {formatWhen(entry.received_at)}
+                </div>
+                <pre className="mt-2 overflow-x-auto whitespace-pre-wrap font-mono text-xs">{entry.payload}</pre>
+              </article>
+            ))}
+          </div>
+        )
       ) : (
         <QueueTable
           empty="No output log rows."
           headers={["id", "recorded_at", "case_id", "target", "level", "result"]}
-          rows={output.map((entry) => [
+          rows={visibleOutput.map((entry) => [
             entry.id,
             formatWhen(entry.recorded_at),
             entry.case_id,
