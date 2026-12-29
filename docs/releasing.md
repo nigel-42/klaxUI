@@ -1,6 +1,6 @@
 # Releasing klaxUI
 
-klaxUI uses [release-please](https://github.com/googleapis/release-please) and the same pre-1.0 rules as Klaxoff.
+klaxUI uses [release-please](https://github.com/googleapis/release-please) and the same pre-1.0 rules as Klaxoff. Tables for workflows, tags, bumps, and the Klaxoff range: [docs/reference/ci-and-releases.md](reference/ci-and-releases.md).
 
 ## Commit and branch names
 

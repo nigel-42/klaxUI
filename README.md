@@ -5,7 +5,7 @@
 
 Operator console for [Klaxoff](https://github.com/nigel-42/klaxoff). A Go BFF serves a dark-mode React SPA, reverse-proxies the Klaxoff Admin API, and streams live case, health, adapter, and queue state over WebSocket.
 
-Design decisions, MVP goals, and architecture: [docs/design.md](docs/design.md). Release process: [docs/releasing.md](docs/releasing.md).
+Design decisions, MVP goals, and architecture: [docs/design.md](docs/design.md). Release process: [docs/releasing.md](docs/releasing.md). CI and release tables: [docs/reference/ci-and-releases.md](docs/reference/ci-and-releases.md).
 
 Klaxoff contracts always follow the newest docs on `main`:
 
@@ -83,7 +83,7 @@ docker run --rm -p 8083:8083 \
   klaxui
 ```
 
-Published images: `ghcr.io/nigel-42/klaxui`. Packages are private; `docker login ghcr.io` with a PAT that has `read:packages`. Tags are `main` and `sha-<short>` on `main`, and semver on releases. There is no `latest` tag before 1.0. See [docs/releasing.md](docs/releasing.md).
+Published images: `ghcr.io/nigel-42/klaxui`. Packages are private; `docker login ghcr.io` with a PAT that has `read:packages`. Tags are `main` and `sha-<short>` on `main`, and semver on releases. There is no `latest` tag before 1.0. See [docs/releasing.md](docs/releasing.md) and [docs/reference/ci-and-releases.md](docs/reference/ci-and-releases.md).
 
 See [docs/examples/compose/](docs/examples/compose/) for a Compose project that runs Klaxoff and klaxUI together.
 
