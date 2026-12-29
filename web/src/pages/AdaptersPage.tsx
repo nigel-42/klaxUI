@@ -1,5 +1,6 @@
 import { api, ApiError } from "../api/client";
 import type { LiveSnapshot } from "../api/types";
+import { FieldLabel } from "../components/FieldLabel";
 import { useState } from "react";
 
 export function AdaptersPage({ snapshot }: { snapshot: LiveSnapshot | null }) {
@@ -29,8 +30,22 @@ export function AdaptersPage({ snapshot }: { snapshot: LiveSnapshot | null }) {
                   {adapter.direction}/{adapter.name}
                 </div>
                 <div className={`text-xs ${adapter.dead ? "text-critical" : "text-mint"}`}>
-                  {adapter.dead ? "dead" : "running"} · failures {adapter.failures} · backoff {adapter.backoff}
+                  {adapter.dead ? "dead" : "running"}
                 </div>
+                <dl className="mt-2 grid gap-2 text-xs text-mute sm:grid-cols-3">
+                  <div>
+                    <FieldLabel field="direction" />
+                    <div className="font-mono text-ink">{adapter.direction}</div>
+                  </div>
+                  <div>
+                    <FieldLabel field="failures" />
+                    <div className="font-mono text-ink">{adapter.failures}</div>
+                  </div>
+                  <div>
+                    <FieldLabel field="backoff" />
+                    <div className="font-mono text-ink">{adapter.backoff}</div>
+                  </div>
+                </dl>
               </div>
               <button
                 className="rounded border border-line px-3 py-2 text-sm"
