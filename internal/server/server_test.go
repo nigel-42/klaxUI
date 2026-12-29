@@ -49,6 +49,28 @@ func TestSPAFallbackServesIndexForClientRoutes(t *testing.T) {
 	if rec.Body.String() != "console.log(1)" {
 		t.Fatalf("asset = %s", rec.Body.String())
 	}
+
+	req = httptest.NewRequest(http.MethodGet, "/schedules?topic=ops.db.primary&severity=critical", nil)
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("schedules deep link status = %d", rec.Code)
+	}
+	body, _ = io.ReadAll(rec.Body)
+	if string(body) != "<html>app</html>" {
+		t.Fatalf("schedules deep link body = %s", body)
+	}
+
+	req = httptest.NewRequest(http.MethodGet, "/schedules?topic=ops%2Edb%2Eprimary&severity=warning", nil)
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("encoded schedules deep link status = %d", rec.Code)
+	}
+	body, _ = io.ReadAll(rec.Body)
+	if string(body) != "<html>app</html>" {
+		t.Fatalf("encoded schedules deep link body = %s", body)
+	}
 }
 
 func TestSPADevFallbackWhenDistEmpty(t *testing.T) {
