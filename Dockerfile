@@ -8,7 +8,7 @@ COPY web/ ./
 RUN npm run build
 
 FROM golang:1.22.2-alpine AS test
-RUN apk add --no-cache libstdc++
+RUN apk add --no-cache libstdc++ git
 COPY --from=node:22-alpine /usr/local /usr/local
 WORKDIR /src
 COPY go.mod go.sum ./
@@ -19,6 +19,7 @@ COPY . .
 RUN cd web && npx tsc --noEmit && npm run build
 RUN go test ./...
 RUN CGO_ENABLED=0 go test ./...
+RUN sh ./scripts/version_test.sh
 
 FROM golang:1.22.2-alpine AS build
 WORKDIR /src
@@ -28,7 +29,18 @@ COPY . .
 COPY --from=web /src/web/dist ./web/dist
 ARG TARGETOS=linux
 ARG TARGETARCH
-RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath -ldflags="-s -w" -o /out/klaxui ./cmd/klaxui
+ARG VERSION=
+ARG COMMIT=
+ARG BUILD_TIME=
+RUN if [ -z "$VERSION" ]; then \
+      eval "$(./scripts/version.sh)"; \
+    else \
+      COMMIT=${COMMIT:-unknown}; \
+      BUILD_TIME=${BUILD_TIME:-unknown}; \
+    fi && \
+    CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath \
+      -ldflags="-s -w -X github.com/nigel-42/klaxUI/internal/version.Version=${VERSION} -X github.com/nigel-42/klaxUI/internal/version.Commit=${COMMIT} -X github.com/nigel-42/klaxUI/internal/version.BuildTime=${BUILD_TIME}" \
+      -o /out/klaxui ./cmd/klaxui
 
 FROM scratch AS binary
 COPY --from=build /out/klaxui /klaxui
