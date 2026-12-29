@@ -71,6 +71,22 @@ Flags override environment variables. Empty values fall back to the defaults bel
 | Adapters | `GET /core/adapters`, `POST /core/adapters/{direction}/{name}/restart` |
 | Server Config & Logs | `GET/PATCH /core/settings`, `GET /core/config`, `GET /core/scheduled`, `GET /core/held`, `GET /core/outbox`, `GET /core/logs/input`, `GET /core/logs/output`, `POST /core/logs/prune` |
 
+## Container image
+
+Locked with Will on Dec 28, 2026:
+
+- Runtime base is `gcr.io/distroless/static-debian12:nonroot`. The image has no shell, so Docker `HEALTHCHECK` runs the built-in `klaxui healthcheck` subcommand. That subcommand GETs `/healthz` on `KLAXUI_LISTEN`, dials loopback when the listen host is empty or a wildcard (`0.0.0.0`, `::`), and exits non-zero on failure.
+- Build platforms are `linux/amd64` and `linux/arm64`. The published image is `ghcr.io/nigel-42/klaxui`. Packages are private; pulls need `docker login ghcr.io` with a PAT that has `read:packages`.
+- Tags: `main` and `sha-<short>` on pushes to `main`; semver on `v*` tags. There is no `latest` tag before 1.0.
+- The Dockerfile stages are `web` (Node SPA build), `test` (`npx tsc --noEmit`, frontend build, `go test ./...` and `CGO_ENABLED=0 go test ./...` with the embedded dist), `build` (static `CGO_ENABLED=0` binary; the Go base image matches `go.mod`), `binary` (scratch export of that binary), and `runtime`. A containerized dev build needs no local Go or npm: `docker build --target test .` and `docker build --target binary --output type=local,dest=./bin .`.
+- CI (`.github/workflows/container.yml`) runs the `test` target first, then builds both platforms with Buildx and QEMU. Pushes to `main` and `v*` tags publish with `GITHUB_TOKEN` and `packages: write`. Pull requests build only.
+
+## Compose example
+
+`docs/examples/compose/` deploys `ghcr.io/nigel-42/klaxoff:main` and `ghcr.io/nigel-42/klaxui:main` together. Klaxoff's admin API stays on the Compose network (`KLAXOFF_API_URL=http://klaxoff:8082`) and is not published to the host. klaxUI is published on `8083`. The Klaxoff `http` influent port is published so notices can be sent. An optional shared `KLAXOFF_API_TOKEN` is wired to both services through `.env`. Klaxoff SQLite uses a named volume at `/data`. Both services have healthchecks, and klaxUI uses `depends_on: condition: service_healthy`.
+
+Klaxoff `feat-dockerization` was not on the remote when this example landed. The Compose files follow Klaxoff `main` docs plus the parallel container contract: config at `/etc/klaxoff/klaxoff.yaml`, admin API on `0.0.0.0:8082` inside the container, `http` influent on its default port, distroless runtime.
+
 ## Delivery
 
 Work lands on `feat-mvp` as scoped commits: BFF, then each UI slice, then Docker. `main` holds this design record and project overview. Review happens from those commits; this repository does not require a pull request for the MVP landing.
