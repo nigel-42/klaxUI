@@ -1,5 +1,8 @@
 # klaxUI
 
+[![container](https://github.com/nigel-42/klaxUI/actions/workflows/container.yml/badge.svg?branch=main)](https://github.com/nigel-42/klaxUI/actions/workflows/container.yml)
+[![release-please](https://github.com/nigel-42/klaxUI/actions/workflows/release-please.yml/badge.svg?branch=main)](https://github.com/nigel-42/klaxUI/actions/workflows/release-please.yml)
+
 Operator console for [Klaxoff](https://github.com/nigel-42/klaxoff). A Go BFF serves a dark-mode React SPA, reverse-proxies the Klaxoff Admin API, and streams live case, health, adapter, and queue state over WebSocket.
 
 Design decisions, MVP goals, and architecture: [docs/design.md](docs/design.md). Release process: [docs/releasing.md](docs/releasing.md).
