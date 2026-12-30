@@ -5,7 +5,7 @@
 
 Operator console for [Klaxoff](https://github.com/nigel-42/klaxoff). A Go BFF serves a dark-mode React SPA, reverse-proxies the Klaxoff Admin API, and streams live case, health, adapter, and queue state over WebSocket.
 
-Design decisions, MVP goals, and architecture: [docs/design.md](docs/design.md). Release process: [docs/releasing.md](docs/releasing.md). CI and release tables: [docs/reference/ci-and-releases.md](docs/reference/ci-and-releases.md).
+Design decisions, MVP goals, and architecture: [docs/design.md](docs/design.md). Screens: [docs/reference/screens.md](docs/reference/screens.md). Release process: [docs/releasing.md](docs/releasing.md). CI and release tables: [docs/reference/ci-and-releases.md](docs/reference/ci-and-releases.md).
 
 Klaxoff contracts always follow the newest docs on `main`:
 

@@ -27,7 +27,7 @@ The version, commit, and build time are injected with `-ldflags -X`. klaxUI logs
 
 Klaxoff will expose token-protected `GET /core/version` returning `{"version","commit","build_time"}`.
 
-klaxUI supports Klaxoff `>=0.1.0 <0.2.0`. Build metadata after `+` is ignored when comparing. The BFF classifies the Klaxoff version as:
+klaxUI supports Klaxoff `>=0.2.0 <0.3.0`. Build metadata after `+` is ignored when comparing. The BFF classifies the Klaxoff version as:
 
 | State | Meaning |
 | --- | --- |

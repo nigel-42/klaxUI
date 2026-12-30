@@ -1,34 +1,38 @@
 import type {
-  AdapterStatus,
+  ActionResult,
+  FieldError,
+  KindInfo,
+  KindRow,
+  KindSettings,
+  RowReference,
+  RowTable,
+} from "./kinds";
+import type {
   CaseDetail,
   CaseSummary,
-  CreatedKey,
   Health,
   HeldMessage,
-  HTTPAckAdapterConfig,
-  HTTPAdapterConfig,
   InputLogEntry,
   LaunchConfig,
-  NamedAdapter,
   OutboxEntry,
   OutputLogEntry,
   PrunePassResult,
-  RedactedKey,
   Route,
   ScheduledMessage,
   Settings,
   SettingsPatch,
-  SlogConfig,
-  SlogTargetConfig,
-  Target,
   TopicConfig,
 } from "./types";
 
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  errors: FieldError[];
+  references: RowReference[];
+  constructor(status: number, message: string, errors: FieldError[] = [], references: RowReference[] = []) {
     super(message);
     this.status = status;
+    this.errors = errors;
+    this.references = references;
   }
 }
 
@@ -51,11 +55,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     }
   }
   if (!res.ok) {
-    const message =
-      data && typeof data === "object" && "error" in data
-        ? String((data as { error: string }).error)
+    const body = data && typeof data === "object" ? (data as { error?: string; errors?: FieldError[]; references?: RowReference[] }) : {};
+    const message = body.error
+      ? String(body.error)
+      : body.errors?.[0]
+        ? `${body.errors[0].field}: ${body.errors[0].message}`
         : `request failed (${res.status})`;
-    throw new ApiError(res.status, message);
+    throw new ApiError(res.status, message, body.errors ?? [], body.references ?? []);
   }
   return data as T;
 }
@@ -101,29 +107,31 @@ export const api = {
       `/core/topics/${encodeURIComponent(topic)}/routes/${encodeURIComponent(severity)}`,
       { method: "DELETE" },
     ),
-  targets: () => request<Target[]>("/core/targets"),
-  putConsolidation: (
-    adapter: string,
-    target: string,
-    body: { consolidation_quantity: number | null; consolidation_period_seconds: number | null },
-  ) =>
-    request<Target>(
-      `/core/targets/${encodeURIComponent(adapter)}/${encodeURIComponent(target)}/consolidation`,
-      { method: "PUT", body: JSON.stringify(body) },
-    ),
-  restartTarget: (adapter: string, target: string) =>
-    request<{ status: string }>(
-      `/core/targets/${encodeURIComponent(adapter)}/${encodeURIComponent(target)}/restart`,
-      { method: "POST" },
-    ),
-  sources: () => request<NamedAdapter[]>("/core/sources"),
-  ackSources: () => request<NamedAdapter[]>("/core/ack-sources"),
-  adapters: () => request<AdapterStatus[]>("/core/adapters"),
-  restartAdapter: (direction: string, name: string) =>
-    request<{ status: string }>(
-      `/core/adapters/${encodeURIComponent(direction)}/${encodeURIComponent(name)}/restart`,
-      { method: "POST" },
-    ),
+  kinds: () => request<KindInfo[]>("/core/kinds"),
+  kind: (kind: string) => request<KindInfo>(`/core/kinds/${encodeURIComponent(kind)}`),
+  kindSettings: (kind: string) => request<KindSettings>(`/core/kinds/${encodeURIComponent(kind)}/settings`),
+  putKindSettings: (kind: string, body: { settings: Record<string, unknown>; secrets?: Record<string, string> }) =>
+    request<KindSettings>(`/core/kinds/${encodeURIComponent(kind)}/settings`, {
+      method: "PUT",
+      body: JSON.stringify(body),
+    }),
+  kindAction: (kind: string, name: string) =>
+    request<ActionResult>(`/core/kinds/${encodeURIComponent(kind)}/actions/${encodeURIComponent(name)}`, {
+      method: "POST",
+    }),
+  rows: (table: RowTable, kind?: string) =>
+    request<KindRow[]>(`/core/${table}${kind ? `?kind=${encodeURIComponent(kind)}` : ""}`),
+  targets: (kind?: string) => request<KindRow[]>(`/core/targets${kind ? `?kind=${encodeURIComponent(kind)}` : ""}`),
+  sources: (kind?: string) => request<KindRow[]>(`/core/sources${kind ? `?kind=${encodeURIComponent(kind)}` : ""}`),
+  ackSources: (kind?: string) =>
+    request<KindRow[]>(`/core/ack-sources${kind ? `?kind=${encodeURIComponent(kind)}` : ""}`),
+  createRow: (table: RowTable, body: Record<string, unknown>) =>
+    request<KindRow>(`/core/${table}`, { method: "POST", body: JSON.stringify(body) }),
+  putRow: (table: RowTable, id: number, body: Record<string, unknown>) =>
+    request<KindRow>(`/core/${table}/${id}`, { method: "PUT", body: JSON.stringify(body) }),
+  deleteRow: (table: RowTable, id: number) => request<void>(`/core/${table}/${id}`, { method: "DELETE" }),
+  rowAction: (table: RowTable, id: number, name: string) =>
+    request<ActionResult>(`/core/${table}/${id}/actions/${encodeURIComponent(name)}`, { method: "POST" }),
   cases: (topic?: string) => request<CaseSummary[]>(`/core/cases${qs({ topic })}`),
   case: (id: number) => request<CaseDetail>(`/core/cases/${id}`),
   ackCase: (id: number, body: { adapter: string; target: string; actor?: string }) =>
@@ -152,46 +160,4 @@ export const api = {
     result?: string;
   }) => request<OutputLogEntry[]>(`/core/logs/output${qs(params)}`),
   pruneLogs: () => request<PrunePassResult>("/core/logs/prune", { method: "POST" }),
-  slogConfig: () => request<SlogConfig>("/effluent/slog/config"),
-  slogTargets: () => request<Record<string, SlogTargetConfig>>("/effluent/slog/targets"),
-  putSlogTarget: (name: string, body: SlogTargetConfig) =>
-    request<SlogTargetConfig>(`/effluent/slog/targets/${encodeURIComponent(name)}`, {
-      method: "PUT",
-      body: JSON.stringify(body),
-    }),
-  deleteSlogTarget: (name: string) =>
-    request<void>(`/effluent/slog/targets/${encodeURIComponent(name)}`, { method: "DELETE" }),
-  httpConfig: (adapter: "http" | "http-ack") =>
-    request<HTTPAdapterConfig | HTTPAckAdapterConfig>(`/influent/${adapter}/config`),
-  keys: (adapter: "http" | "http-ack") => request<RedactedKey[]>(`/influent/${adapter}/keys`),
-  createKey: (
-    adapter: "http" | "http-ack",
-    body: { id?: string; key?: string; sources: string[] },
-  ) =>
-    request<CreatedKey>(`/influent/${adapter}/keys`, {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
-  patchKey: (
-    adapter: "http" | "http-ack",
-    id: string,
-    body: { sources?: string[]; key?: string },
-  ) =>
-    request<RedactedKey>(`/influent/${adapter}/keys/${encodeURIComponent(id)}`, {
-      method: "PATCH",
-      body: JSON.stringify(body),
-    }),
-  deleteKey: (adapter: "http" | "http-ack", id: string) =>
-    request<void>(`/influent/${adapter}/keys/${encodeURIComponent(id)}`, { method: "DELETE" }),
-  httpAckSources: () =>
-    request<Record<string, { base_url: string }>>("/influent/http-ack/ack-sources"),
-  putHttpAckSource: (name: string, body: { base_url: string }) =>
-    request<Record<string, { base_url: string }>>(
-      `/influent/http-ack/ack-sources/${encodeURIComponent(name)}`,
-      { method: "PUT", body: JSON.stringify(body) },
-    ),
-  deleteHttpAckSource: (name: string) =>
-    request<void>(`/influent/http-ack/ack-sources/${encodeURIComponent(name)}`, {
-      method: "DELETE",
-    }),
 };

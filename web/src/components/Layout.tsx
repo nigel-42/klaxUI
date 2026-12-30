@@ -5,14 +5,17 @@ import type { ConnectionStatus } from "../hooks/useLiveState";
 import { StatusPill } from "./StatusPill";
 import { VersionBadge } from "./VersionBadge";
 
-const links = [
+export const NAV_LINKS = [
   { to: "/", label: "Cases", short: "Cases" },
   { to: "/schedules", label: "Schedules", short: "Routes" },
   { to: "/targets", label: "Targets", short: "Targets" },
   { to: "/sources", label: "Sources", short: "Sources" },
-  { to: "/adapters", label: "Adapters", short: "Adapters" },
+  { to: "/ack-sources", label: "Ack Sources", short: "Acks" },
+  { to: "/kinds", label: "Kinds", short: "Kinds" },
   { to: "/config", label: "Config & Logs", short: "More" },
 ];
+
+const links = NAV_LINKS;
 
 export function Layout({
   status,

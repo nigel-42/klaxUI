@@ -38,7 +38,7 @@ browser  --HTTP/WS-->  klaxUI BFF (:8083)  --HTTP-->  Klaxoff Admin API (:8082)
 
 - **Go BFF** (`CGO_ENABLED=0`). One static binary. The built SPA is compiled in with `go:embed`.
 - **React + TypeScript + Vite SPA**. Talks only to the BFF (`/api` and `/ws`). The browser never holds `KLAXOFF_API_TOKEN`.
-- **WebSocket live-state hub**. One shared background poller fetches `/core/health`, `/core/cases`, `/core/adapters`, `/core/scheduled`, `/core/held`, and `/core/outbox` on `KLAXUI_POLL_INTERVAL` and broadcasts a JSON snapshot to every connected client. Successful proxied mutations trigger an immediate refresh.
+- **WebSocket live-state hub**. One shared background poller fetches `/core/health`, `/core/cases`, `/core/kinds`, `/core/scheduled`, `/core/held`, and `/core/outbox` on `KLAXUI_POLL_INTERVAL` and broadcasts a JSON snapshot to every connected client. Successful proxied mutations trigger an immediate refresh.
 - **No built-in auth**. klaxUI is meant to sit behind a reverse proxy that already authenticates operators. Klaxoff `api_token`, when set, is injected by the BFF as `Authorization: Bearer <token>`.
 
 ## Runtime configuration
@@ -66,9 +66,10 @@ Flags override environment variables. Empty values fall back to the defaults bel
 | --- | --- |
 | Cases & Health | `GET /core/health`, `GET /core/cases`, `GET /core/cases/{id}`, `POST /core/cases/{id}/ack`, `POST /core/cases/{id}/resolve`, live queue counts |
 | Schedules | `GET /core/topics`, `GET/PUT/DELETE /core/topics/{topic}`, `GET/PUT/DELETE /core/topics/{topic}/routes/{severity}`, pickers from `/core/targets` and `/core/ack-sources` |
-| Targets | `GET /core/targets`, `PUT /core/targets/{adapter}/{target}/consolidation`, `POST /core/targets/{adapter}/{target}/restart`, `GET /effluent/slog/config`, `GET /effluent/slog/targets`, `PUT/DELETE /effluent/slog/targets/{name}` |
-| Sources | `GET /core/sources`, `GET /core/ack-sources`, `GET/POST /influent/{http\|http-ack}/keys`, `PATCH/DELETE /influent/{http\|http-ack}/keys/{id}`, `GET /influent/http-ack/ack-sources`, `PUT/DELETE /influent/http-ack/ack-sources/{name}` |
-| Adapters | `GET /core/adapters`, `POST /core/adapters/{direction}/{name}/restart` |
+| Targets | `GET/POST /core/targets`, `GET/PUT/DELETE /core/targets/{id}`, item actions |
+| Sources | `GET/POST /core/sources`, `GET/PUT/DELETE /core/sources/{id}`, item actions |
+| Ack Sources | `GET/POST /core/ack-sources`, `GET/PUT/DELETE /core/ack-sources/{id}`, item actions |
+| Kinds | `GET /core/kinds`, `GET/PUT /core/kinds/{kind}/settings`, `POST /core/kinds/{kind}/actions/restart` |
 | Server Config & Logs | `GET/PATCH /core/settings`, `GET /core/config`, `GET /core/scheduled`, `GET /core/held`, `GET /core/outbox`, `GET /core/logs/input`, `GET /core/logs/output`, `POST /core/logs/prune` |
 
 ## Container image
@@ -83,7 +84,7 @@ Locked with Will on Dec 28, 2026:
 
 ## Compose example
 
-`docs/examples/compose/` deploys `ghcr.io/nigel-42/klaxoff:main` and `ghcr.io/nigel-42/klaxui:main` together. Klaxoff's admin API stays on the Compose network (`KLAXOFF_API_URL=http://klaxoff:8082`) and is not published to the host. klaxUI is published on `8083`. The Klaxoff `http-ack` influent port is published so notices can be sent. An optional shared `KLAXOFF_API_TOKEN` is wired to both services through `.env`. Klaxoff SQLite uses a named volume at `/data`. Both services have healthchecks, and klaxUI uses `depends_on: condition: service_healthy`.
+`docs/examples/compose/` deploys `ghcr.io/nigel-42/klaxoff:0.2.0` and `ghcr.io/nigel-42/klaxui:main` together. Klaxoff's admin API stays on the Compose network (`KLAXOFF_API_URL=http://klaxoff:8082`) and is not published to the host. klaxUI is published on `8083`. The Klaxoff `http-ack` influent port is published so notices can be sent. An optional shared `KLAXOFF_API_TOKEN` is wired to both services through `.env`. Klaxoff SQLite uses a named volume at `/data`. Both services have healthchecks, and klaxUI uses `depends_on: condition: service_healthy`.
 
 The compose example uses Klaxoff's `http-ack` influent adapter; ack and resolve follow the [http-ack action flow](https://github.com/nigel-42/klaxoff/blob/main/docs/reference/builtin-adapters.md).
 

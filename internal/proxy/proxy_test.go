@@ -88,6 +88,146 @@ func TestProxyForwardsErrorStatusAndBody(t *testing.T) {
 	}
 }
 
+func TestProxyKlaxoff02RoutesAndKindFilter(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/core/kinds":
+			_, _ = w.Write([]byte(`[{"name":"ntfy"}]`))
+		case r.Method == http.MethodGet && r.URL.Path == "/core/kinds/ntfy":
+			_, _ = w.Write([]byte(`{"name":"ntfy"}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/core/kinds/ntfy/settings":
+			_, _ = w.Write([]byte(`{"kind":"ntfy","settings":{"backoff":1},"secrets":{}}`))
+		case r.Method == http.MethodPut && r.URL.Path == "/core/kinds/ntfy/settings":
+			_, _ = w.Write([]byte(`{"kind":"ntfy"}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/core/targets":
+			if r.URL.Query().Get("kind") != "ntfy" {
+				t.Errorf("kind filter = %q", r.URL.Query().Get("kind"))
+			}
+			_, _ = w.Write([]byte(`[{"id":1,"kind":"ntfy"}]`))
+		case r.Method == http.MethodPost && r.URL.Path == "/core/targets":
+			w.WriteHeader(http.StatusCreated)
+			_, _ = w.Write([]byte(`{"id":2}`))
+		case r.Method == http.MethodPut && r.URL.Path == "/core/targets/1":
+			_, _ = w.Write([]byte(`{"id":1}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/core/sources" && r.URL.Query().Get("kind") == "http":
+			_, _ = w.Write([]byte(`[]`))
+		case r.Method == http.MethodGet && r.URL.Path == "/core/ack-sources" && r.URL.Query().Get("kind") == "http-ack":
+			_, _ = w.Write([]byte(`[]`))
+		case r.Method == http.MethodPost && r.URL.Path == "/core/kinds/ntfy/actions/restart":
+			_, _ = w.Write([]byte(`{"ok":true,"message":"restarted"}`))
+		case r.Method == http.MethodPost && r.URL.Path == "/core/targets/1/actions/send_test":
+			_, _ = w.Write([]byte(`{"ok":true,"message":"test sent"}`))
+		default:
+			t.Errorf("unexpected %s %s", r.Method, r.URL.String())
+			http.NotFound(w, r)
+		}
+	}))
+	defer upstream.Close()
+
+	p, err := New(upstream.URL, "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		method string
+		path   string
+		body   string
+		status int
+		want   string
+	}{
+		{http.MethodGet, "/api/core/kinds", "", 200, `"name":"ntfy"`},
+		{http.MethodGet, "/api/core/kinds/ntfy", "", 200, `"name":"ntfy"`},
+		{http.MethodGet, "/api/core/kinds/ntfy/settings", "", 200, `"backoff":1`},
+		{http.MethodPut, "/api/core/kinds/ntfy/settings", `{"settings":{"backoff":1}}`, 200, `"kind":"ntfy"`},
+		{http.MethodGet, "/api/core/targets?kind=ntfy", "", 200, `"id":1`},
+		{http.MethodPost, "/api/core/targets", `{"kind":"ntfy","name":"phone"}`, 201, `"id":2`},
+		{http.MethodPut, "/api/core/targets/1", `{"kind":"ntfy","name":"phone"}`, 200, `"id":1`},
+		{http.MethodGet, "/api/core/sources?kind=http", "", 200, `[]`},
+		{http.MethodGet, "/api/core/ack-sources?kind=http-ack", "", 200, `[]`},
+		{http.MethodPost, "/api/core/kinds/ntfy/actions/restart", "", 200, `"ok":true`},
+		{http.MethodPost, "/api/core/targets/1/actions/send_test", "", 200, `"test sent"`},
+	}
+	for _, tc := range cases {
+		var body *strings.Reader
+		if tc.body != "" {
+			body = strings.NewReader(tc.body)
+		} else {
+			body = strings.NewReader("")
+		}
+		req := httptest.NewRequest(tc.method, tc.path, body)
+		rec := httptest.NewRecorder()
+		p.ServeHTTP(rec, req)
+		if rec.Code != tc.status {
+			t.Fatalf("%s %s status = %d body = %s", tc.method, tc.path, rec.Code, rec.Body.String())
+		}
+		if !strings.Contains(rec.Body.String(), tc.want) {
+			t.Fatalf("%s %s body = %s", tc.method, tc.path, rec.Body.String())
+		}
+	}
+}
+
+func TestProxyPassesThroughFieldErrorsAndInUseConflict(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.Method == http.MethodPut {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte(`{"errors":[{"field":"settings.topic","message":"is required"}]}`))
+			return
+		}
+		w.WriteHeader(http.StatusConflict)
+		_, _ = w.Write([]byte(`{"error":"row is still referenced","references":[{"Topic":"ops","Severity":"critical","Level":0}]}`))
+	}))
+	defer upstream.Close()
+
+	p, err := New(upstream.URL, "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(http.MethodPut, "/api/core/targets/1", strings.NewReader(`{}`))
+	rec := httptest.NewRecorder()
+	p.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), `"settings.topic"`) {
+		t.Fatalf("field error status=%d body=%s", rec.Code, rec.Body.String())
+	}
+
+	req = httptest.NewRequest(http.MethodDelete, "/api/core/targets/1", nil)
+	rec = httptest.NewRecorder()
+	p.ServeHTTP(rec, req)
+	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), `"Topic":"ops"`) {
+		t.Fatalf("conflict status=%d body=%s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestProxyRemovesOldAdapterRoutes(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Errorf("old route reached upstream: %s %s", r.Method, r.URL.Path)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer upstream.Close()
+
+	p, err := New(upstream.URL, "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	paths := []string{
+		"/api/core/adapters",
+		"/api/core/adapters/effluent/slog/restart",
+		"/api/effluent/slog/targets",
+		"/api/influent/http-ack/keys",
+		"/api/core/targets/slog/pager/restart",
+		"/api/core/targets/slog/pager/consolidation",
+	}
+	for _, path := range paths {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		rec := httptest.NewRecorder()
+		p.ServeHTTP(rec, req)
+		if rec.Code != http.StatusNotFound {
+			t.Fatalf("%s status = %d", path, rec.Code)
+		}
+	}
+}
+
 func TestProxyMutationTriggersRefresh(t *testing.T) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		raw, _ := io.ReadAll(r.Body)
