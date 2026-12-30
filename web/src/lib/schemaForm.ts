@@ -135,6 +135,100 @@ export function defaultPlaceholder(field: FieldSchema): string | undefined {
   return undefined;
 }
 
+export function validateDraft(schema: FieldSchema[], draft: FormDraft, rowForm: boolean): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (rowForm && draft.name.trim() === "") errors.name = "is required";
+  for (const field of schema) {
+    if (field.secret) {
+      const secret = draft.secrets[field.name];
+      if (field.required && secret?.mode === "new" && secret.value.trim() === "") {
+        errors[field.name] = "is required";
+      }
+      continue;
+    }
+    const value = draft.values[field.name];
+    const empty = value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0);
+    if (field.required && empty) {
+      errors[field.name] = "is required";
+      continue;
+    }
+    if (empty) continue;
+    if (field.type === "string" || field.type === "enum") {
+      const text = String(value);
+      if (field.min_length != null && text.length < field.min_length) {
+        errors[field.name] = `must be at least ${field.min_length} characters`;
+      }
+      if (field.max_length != null && text.length > field.max_length) {
+        errors[field.name] = `must be at most ${field.max_length} characters`;
+      }
+      if (field.pattern) {
+        try {
+          if (!new RegExp(field.pattern).test(text)) errors[field.name] = "has an invalid format";
+        } catch {
+          errors[field.name] = "has an invalid format";
+        }
+      }
+      if (field.format === "url") {
+        try {
+          const parsed = new URL(text);
+          if (!parsed.protocol || !parsed.host) errors[field.name] = "must be a URL";
+        } catch {
+          errors[field.name] = "must be a URL";
+        }
+      }
+      if (field.format === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) {
+        errors[field.name] = "must be an email address";
+      }
+      if (field.format === "hostport") {
+        const ok = text.startsWith(":") ? /^\d+$/.test(text.slice(1)) : /^.+:\d+$/.test(text);
+        if (!ok) errors[field.name] = "must be a host:port listen address";
+      }
+      if (field.enum && !field.enum.some((option) => option.value === text)) {
+        errors[field.name] = "is not an allowed value";
+      }
+    }
+    if (field.type === "int" || field.type === "duration") {
+      const number = Number(value);
+      if (field.min != null && number < field.min) errors[field.name] = `must be >= ${field.min}`;
+      if (field.max != null && number > field.max) errors[field.name] = `must be <= ${field.max}`;
+    }
+    if (field.type === "list" && Array.isArray(value)) {
+      if (field.min_items != null && value.length < field.min_items) {
+        errors[field.name] = `must have at least ${field.min_items} items`;
+      }
+      if (field.max_items != null && value.length > field.max_items) {
+        errors[field.name] = `must have at most ${field.max_items} items`;
+      }
+    }
+  }
+  return errors;
+}
+
+export function placeServerErrors(
+  errors: { field: string; message: string }[],
+  schema: FieldSchema[],
+  rowForm: boolean,
+): { inline: Record<string, string>; banner: string[] } {
+  const known = new Set(schema.map((field) => field.name));
+  if (rowForm) {
+    known.add("name");
+    known.add("kind");
+    known.add("enabled");
+  }
+  const inline: Record<string, string> = {};
+  const banner: string[] = [];
+  for (const error of errors) {
+    const field = error.field.startsWith("settings.") ? error.field.slice("settings.".length) : error.field;
+    if (known.has(field) || known.has(error.field)) {
+      inline[field] = error.message;
+      inline[error.field] = error.message;
+    } else {
+      banner.push(error.field ? `${error.field}: ${error.message}` : error.message);
+    }
+  }
+  return { inline, banner };
+}
+
 export function groupFields(schema: FieldSchema[]): { group: string; fields: FieldSchema[]; advanced: boolean }[] {
   const groups: { group: string; fields: FieldSchema[]; advanced: boolean }[] = [];
   for (const field of schema) {
