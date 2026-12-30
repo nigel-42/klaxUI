@@ -182,8 +182,8 @@ export interface SettingsPatch {
 }
 
 export interface LaunchConfig {
-  influent_plugins: string[];
-  effluent_plugins: string[];
+  influent_plugins?: string[];
+  effluent_plugins?: string[];
   database_path: string;
   log_level: string;
   supervision_health_poll_interval: string;
@@ -194,8 +194,8 @@ export interface LaunchConfig {
   send_concurrency_cap: number;
   api_listen: string;
   api_token_configured: boolean;
-  influent_config: Record<string, unknown>;
-  effluent_config: Record<string, unknown>;
+  influent_config?: Record<string, unknown>;
+  effluent_config?: Record<string, unknown>;
 }
 
 export interface InputLogEntry {
@@ -273,7 +273,7 @@ export interface LiveSnapshot {
   fetched_at: string;
   health: Health | null;
   cases: CaseSummary[] | null;
-  adapters: AdapterStatus[] | null;
+  kinds: unknown[] | null;
   scheduled: ScheduledMessage[] | null;
   held: HeldMessage[] | null;
   outbox: OutboxEntry[] | null;

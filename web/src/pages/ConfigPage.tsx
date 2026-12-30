@@ -141,8 +141,8 @@ function SettingsPanel() {
           <dl className="grid gap-2 text-xs text-mute sm:grid-cols-2">
             {(
               [
-                ["influent_plugins", config.influent_plugins.join(", ") || "—"],
-                ["effluent_plugins", config.effluent_plugins.join(", ") || "—"],
+                ["influent_plugins", (config.influent_plugins ?? []).join(", ") || "—"],
+                ["effluent_plugins", (config.effluent_plugins ?? []).join(", ") || "—"],
                 ["database_path", config.database_path],
                 ["log_level", config.log_level],
                 ["supervision_health_poll_interval", config.supervision_health_poll_interval],
@@ -162,11 +162,11 @@ function SettingsPanel() {
             ))}
             <div className="sm:col-span-2">
               <FieldLabel field="influent_config" />
-              <pre className="overflow-x-auto font-mono text-xs text-mute">{JSON.stringify(config.influent_config, null, 2)}</pre>
+              <pre className="overflow-x-auto font-mono text-xs text-mute">{JSON.stringify(config.influent_config ?? {}, null, 2)}</pre>
             </div>
             <div className="sm:col-span-2">
               <FieldLabel field="effluent_config" />
-              <pre className="overflow-x-auto font-mono text-xs text-mute">{JSON.stringify(config.effluent_config, null, 2)}</pre>
+              <pre className="overflow-x-auto font-mono text-xs text-mute">{JSON.stringify(config.effluent_config ?? {}, null, 2)}</pre>
             </div>
           </dl>
         </section>

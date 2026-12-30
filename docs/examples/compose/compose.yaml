@@ -1,12 +1,14 @@
 services:
   klaxoff:
-    image: ghcr.io/nigel-42/klaxoff:main
+    image: ghcr.io/nigel-42/klaxoff:0.2.0
     restart: unless-stopped
     volumes:
       - klaxoff-data:/data
       - ./klaxoff.yaml:/etc/klaxoff/klaxoff.yaml:ro
     environment:
       KLAXOFF_API_TOKEN: ${KLAXOFF_API_TOKEN:-}
+      KLAXOFF_HTTP_ACK_KEY: ${KLAXOFF_HTTP_ACK_KEY:-example-api-key}
+      NTFY_ACCESS_TOKEN: ${NTFY_ACCESS_TOKEN:-}
     ports:
       - "8081:8081"
     healthcheck:

@@ -24,7 +24,7 @@ func TestHubPollsLiveRoutesAndBroadcasts(t *testing.T) {
 			_, _ = w.Write([]byte(`{"status":"ok","log_pruner":{"running":true,"dead":false,"failures":0,"last_run":"","last_error":""}}`))
 		case "/core/cases":
 			_, _ = w.Write([]byte(`[{"id":1,"severity":"critical"}]`))
-		case "/core/adapters":
+		case "/core/kinds":
 			_, _ = w.Write([]byte(`[]`))
 		case "/core/scheduled":
 			_, _ = w.Write([]byte(`[]`))
@@ -91,8 +91,8 @@ func TestHubKlaxoffVersionStates(t *testing.T) {
 		want    string
 		version string
 	}{
-		{"in_range", 200, `{"version":"0.1.0","commit":"abc","build_time":"now"}`, "in_range", "0.1.0"},
-		{"out_of_range", 200, `{"version":"0.2.0","commit":"abc","build_time":"now"}`, "out_of_range", "0.2.0"},
+		{"in_range", 200, `{"version":"0.2.0","commit":"abc","build_time":"now"}`, "in_range", "0.2.0"},
+		{"out_of_range", 200, `{"version":"0.3.0","commit":"abc","build_time":"now"}`, "out_of_range", "0.3.0"},
 		{"dev", 200, `{"version":"dev-20261229T194500Z-abc1234","commit":"abc1234","build_time":"now"}`, "dev", "dev-20261229T194500Z-abc1234"},
 		{"unavailable", 404, `{"error":"not found"}`, "unavailable", ""},
 	}
@@ -132,7 +132,7 @@ func TestHubKlaxoffVersionStates(t *testing.T) {
 			if snap.Klaxoff.Version != tc.version {
 				t.Fatalf("version = %s, want %s", snap.Klaxoff.Version, tc.version)
 			}
-			if snap.Klaxoff.SupportedRange != ">=0.1.0 <0.2.0" {
+			if snap.Klaxoff.SupportedRange != ">=0.2.0 <0.3.0" {
 				t.Fatalf("range = %s", snap.Klaxoff.SupportedRange)
 			}
 			if snap.KlaxUI.Version == "" {
