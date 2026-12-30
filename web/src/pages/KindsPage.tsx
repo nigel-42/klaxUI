@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, ApiError } from "../api/client";
 import type { KindInfo } from "../api/kinds";
+import { ActionFeedback, confirmAction } from "../components/ActionFeedback";
 import { SchemaForm } from "../components/SchemaForm";
 import { useUnsavedGuard } from "../hooks/useUnsavedGuard";
 import {
@@ -18,6 +19,7 @@ export function KindsPage() {
   const [selected, setSelected] = useState<string>("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [failure, setFailure] = useState("");
 
   const load = async () => {
     const list = await api.kinds();
@@ -38,7 +40,13 @@ export function KindsPage() {
         <p className="text-sm text-mute">Status, settings, and restart for each registered kind</p>
       </div>
       {error && <p className="text-sm text-critical">{error}</p>}
-      {notice && <p className="text-sm text-mint">{notice}</p>}
+      <ActionFeedback
+        toast={notice}
+        failure={failure}
+        rotatedKey=""
+        onDismissFailure={() => setFailure("")}
+        onCloseKey={() => undefined}
+      />
       <div className="grid gap-3">
         {kinds.map((item) => (
           <article key={item.name} className="rounded-xl border border-line bg-panel p-4">
@@ -56,13 +64,18 @@ export function KindsPage() {
               <button
                 className="rounded border border-line px-3 py-2 text-sm"
                 onClick={async () => {
+                  if (!confirmAction("restart", "Restart")) return;
                   try {
                     const result = await api.kindAction(item.name, "restart");
+                    if (!result.ok) {
+                      setFailure(result.message || "restart failed");
+                      return;
+                    }
                     setNotice(result.message);
-                    setError("");
+                    setFailure("");
                     await load();
                   } catch (err) {
-                    setError(err instanceof Error ? err.message : "restart failed");
+                    setFailure(err instanceof Error ? err.message : "restart failed");
                   }
                 }}
               >
