@@ -21,6 +21,7 @@ export function SchemaForm({
   mode,
   errors = {},
   banner,
+  secretStates = {},
   onChange,
   readOnly = false,
 }: {
@@ -29,6 +30,7 @@ export function SchemaForm({
   mode: "create" | "edit" | "settings";
   errors?: Record<string, string>;
   banner?: string[];
+  secretStates?: Record<string, { set: boolean }>;
   onChange: (draft: FormDraft) => void;
   readOnly?: boolean;
 }) {
@@ -100,10 +102,11 @@ export function SchemaForm({
               value={draft.values[field.name]}
               secret={draft.secrets[field.name]}
               error={errors[field.name] || errors[`settings.${field.name}`]}
-              disabled={locked}
-              onValue={(value) => setValue(field.name, value)}
-              onSecret={(secret) => setSecret(field.name, secret)}
-            />
+                disabled={locked}
+                secretSet={secretStates[field.name]?.set}
+                onValue={(value) => setValue(field.name, value)}
+                onSecret={(secret) => setSecret(field.name, secret)}
+              />
           ))}
         </div>
       ))}
@@ -123,6 +126,7 @@ export function SchemaForm({
                 secret={draft.secrets[field.name]}
                 error={errors[field.name] || errors[`settings.${field.name}`]}
                 disabled={locked}
+                secretSet={secretStates[field.name]?.set}
                 onValue={(value) => setValue(field.name, value)}
                 onSecret={(secret) => setSecret(field.name, secret)}
               />
@@ -140,6 +144,7 @@ function FieldWidget({
   secret,
   error,
   disabled,
+  secretSet,
   onValue,
   onSecret,
 }: {
@@ -148,6 +153,7 @@ function FieldWidget({
   secret?: SecretDraft;
   error?: string;
   disabled: boolean;
+  secretSet?: boolean;
   onValue: (value: unknown) => void;
   onSecret: (secret: SecretDraft) => void;
 }) {
@@ -162,7 +168,7 @@ function FieldWidget({
         {field.help ? <FieldTooltip text={field.help} label={field.label} compact /> : null}
       </div>
       {field.secret ? (
-        <SecretWidget id={id} field={field} secret={secret} disabled={disabled} onSecret={onSecret} />
+        <SecretWidget id={id} secret={secret} secretSet={secretSet} disabled={disabled} onSecret={onSecret} />
       ) : (
         <ValueWidget id={id} field={field} value={value} disabled={disabled} onValue={onValue} />
       )}
@@ -344,16 +350,46 @@ function DurationWidget({
 function SecretWidget({
   id,
   secret,
+  secretSet,
   disabled,
   onSecret,
 }: {
   id: string;
-  field: FieldSchema;
   secret?: SecretDraft;
+  secretSet?: boolean;
   disabled: boolean;
   onSecret: (secret: SecretDraft) => void;
 }) {
   const draft = secret ?? { mode: "new", value: "", visible: false };
+  if (draft.mode === "idle" || draft.mode === "clear") {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={`rounded px-2 py-1 text-xs ${secretSet && draft.mode !== "clear" ? "bg-mint/15 text-mint" : "border border-line text-mute"}`}>
+          {draft.mode === "clear" ? "Will clear" : secretSet ? "Set" : "Not set"}
+        </span>
+        <button
+          type="button"
+          className="rounded border border-line px-2 py-1 text-sm"
+          disabled={disabled}
+          onClick={() => onSecret({ mode: "replace", value: "", visible: false })}
+        >
+          Replace
+        </button>
+        <button
+          type="button"
+          className="rounded border border-line px-2 py-1 text-sm"
+          disabled={disabled || !secretSet}
+          onClick={() => {
+            if (window.confirm("Clear this secret? The stored value will be removed on save.")) {
+              onSecret({ mode: "clear", value: "", visible: false });
+            }
+          }}
+        >
+          Clear
+        </button>
+      </div>
+    );
+  }
   return (
     <div className="flex gap-2">
       <input
