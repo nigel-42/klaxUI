@@ -5,11 +5,10 @@ import type {
   EscalationLevel,
   LevelTarget,
   MuteRule,
-  NamedAdapter,
   Route,
-  Target,
   TopicConfig,
 } from "../api/types";
+import type { KindRow } from "../api/kinds";
 import { SEVERITIES } from "../api/types";
 import { FieldLabel, LabeledControl } from "../components/FieldLabel";
 import { SeverityBadge } from "../components/SeverityBadge";
@@ -115,8 +114,8 @@ export function SchedulesPage() {
   const [selected, setSelected] = useState<string>("");
   const [draft, setDraft] = useState<EditorTopic | null>(null);
   const [showConsolidationErrors, setShowConsolidationErrors] = useState(false);
-  const [targets, setTargets] = useState<Target[]>([]);
-  const [ackSources, setAckSources] = useState<NamedAdapter[]>([]);
+  const [targets, setTargets] = useState<KindRow[]>([]);
+  const [ackSources, setAckSources] = useState<KindRow[]>([]);
   const [error, setError] = useState("");
   const [newTopic, setNewTopic] = useState("");
   const [busy, setBusy] = useState(false);
@@ -432,8 +431,8 @@ function RouteEditor({
   route: EditorRoute;
   highlighted: boolean;
   showConsolidationErrors: boolean;
-  targets: Target[];
-  ackSources: NamedAdapter[];
+  targets: KindRow[];
+  ackSources: KindRow[];
   onChange: (route: EditorRoute) => void;
   onSaveRoute: () => Promise<void>;
   onDeleteRoute: () => Promise<void>;
@@ -516,12 +515,12 @@ function LevelEditor({
 }: {
   level: EditorLevel;
   showConsolidationErrors: boolean;
-  targets: Target[];
-  ackSources: NamedAdapter[];
+  targets: KindRow[];
+  ackSources: KindRow[];
   onChange: (level: EditorLevel) => void;
   onRemove: () => void;
 }) {
-  const ackNames = ackSources.map((item) => `${item.adapter}/${item.name}`);
+  const ackNames = ackSources.map((item) => `${item.kind}/${item.name}`);
   return (
     <div className="space-y-3 rounded-lg border border-line bg-raised p-3">
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -607,7 +606,7 @@ function LevelEditor({
               targets: [
                 ...level.targets,
                 {
-                  adapter: targets[0]?.adapter ?? "slog",
+                  adapter: targets[0]?.kind ?? "slog",
                   target: targets[0]?.name ?? "",
                   repeat_seconds: 60,
                   resolution_notice: false,
@@ -639,7 +638,7 @@ function TargetEditor({
 }: {
   target: EditorTarget;
   showConsolidationErrors: boolean;
-  published: Target[];
+  published: KindRow[];
   onChange: (target: EditorTarget) => void;
   onRemove: () => void;
 }) {
@@ -659,11 +658,11 @@ function TargetEditor({
             }}
           >
             {published.map((item) => (
-              <option key={`${item.adapter}/${item.name}`} value={`${item.adapter}/${item.name}`}>
-                {item.adapter}/{item.name}
+              <option key={item.id} value={`${item.kind}/${item.name}`}>
+                {item.kind}/{item.name}
               </option>
             ))}
-            {!published.some((item) => item.adapter === target.adapter && item.name === target.target) && (
+            {!published.some((item) => item.kind === target.adapter && item.name === target.target) && (
               <option value={picked}>{picked || "select target"}</option>
             )}
           </select>
