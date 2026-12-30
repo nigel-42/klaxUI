@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError } from "../api/client";
-import type { CaseDetail, CaseSummary, LiveSnapshot, Target } from "../api/types";
+import type { KindRow } from "../api/kinds";
+import type { CaseDetail, CaseSummary, LiveSnapshot } from "../api/types";
 import { FieldLabel } from "../components/FieldLabel";
 import { Modal } from "../components/Modal";
 import { SeverityBadge } from "../components/SeverityBadge";
@@ -381,7 +382,7 @@ function AckModal({
   onClose: () => void;
   onSubmit: (adapter: string, target: string, actor: string) => Promise<void>;
 }) {
-  const [targets, setTargets] = useState<Target[]>([]);
+  const [targets, setTargets] = useState<KindRow[]>([]);
   const [picked, setPicked] = useState("");
   const [actor, setActor] = useState("");
   const [busy, setBusy] = useState(false);
@@ -389,7 +390,7 @@ function AckModal({
   useEffect(() => {
     api.targets().then((list) => {
       setTargets(list);
-      if (list[0]) setPicked(`${list[0].adapter}/${list[0].name}`);
+      if (list[0]) setPicked(`${list[0].kind}/${list[0].name}`);
     });
   }, []);
 
@@ -414,8 +415,8 @@ function AckModal({
             onChange={(e) => setPicked(e.target.value)}
           >
             {targets.map((target) => (
-              <option key={`${target.adapter}/${target.name}`} value={`${target.adapter}/${target.name}`}>
-                {target.adapter}/{target.name}
+              <option key={target.id} value={`${target.kind}/${target.name}`}>
+                {target.kind}/{target.name}
               </option>
             ))}
           </select>

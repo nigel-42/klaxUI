@@ -24,7 +24,8 @@ vi.mock("./api/client", () => ({
     targets: async () => [],
     sources: async () => [],
     ackSources: async () => [],
-    adapters: async () => [],
+    kinds: async () => [],
+    rows: async () => [],
     topics: async () => [],
     settings: async () => ({
       timezone: "UTC",
