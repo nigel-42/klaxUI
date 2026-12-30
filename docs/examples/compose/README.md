@@ -1,20 +1,20 @@
 # Compose: Klaxoff and klaxUI
 
-Minimal Compose project that runs published images of [Klaxoff](https://github.com/nigel-42/klaxoff) and klaxUI on one internal network.
+Minimal Compose project that runs published images of Klaxoff 0.2.x and klaxUI on one internal network. Klaxoff 0.2.x is currently the `main` image; `v0.2.0` is not tagged yet.
 
 | File | Role |
 | --- | --- |
 | `compose.yaml` | Pulls `ghcr.io/nigel-42/klaxoff:main` and `ghcr.io/nigel-42/klaxui:main` |
 | `klaxoff.yaml` | Launch config mounted at `/etc/klaxoff/klaxoff.yaml` |
-| `.env.example` | Optional shared `KLAXOFF_API_TOKEN` |
+| `.env.example` | Optional `KLAXOFF_API_TOKEN`, seeded `KLAXOFF_HTTP_ACK_KEY`, and optional `NTFY_ACCESS_TOKEN` |
 
 Klaxoff's admin API listens on `8082` only on the Compose network. klaxUI is published on host port `8083` and proxies that API with `KLAXOFF_API_URL=http://klaxoff:8082`. The `http-ack` influent adapter is published on host port `8081` so notices can be sent and ack/resolve action links can be opened. SQLite lives on the named volume `klaxoff-data` at `/data`.
 
 `ack_sources.ops.base_url` is `http://127.0.0.1:8081` because Klaxoff builds action links as `<base_url>/v1/ack/<token>` and `<base_url>/v1/resolve/<token>`, and those URLs must be reachable from the host.
 
-Values that already have defaults are omitted from `klaxoff.yaml`. Plugin lists are required. The seeded `http-ack` key `example-api-key` is for a local trial only; replace it before any shared use. Launch keys and adapter schemas follow Klaxoff `main`: [server CLI and config](https://github.com/nigel-42/klaxoff/blob/main/docs/reference/server-cli-and-config.md), [built-in adapters](https://github.com/nigel-42/klaxoff/blob/main/docs/reference/builtin-adapters.md), and [examples](https://github.com/nigel-42/klaxoff/blob/main/docs/examples/README.md).
+Values that already have defaults are omitted from `klaxoff.yaml`. The file seeds `sources`, `ack_sources`, and `targets`, including one ntfy target whose `access_token` comes from `${NTFY_ACCESS_TOKEN}`. `${ENV}` expansion is allowed only inside `secrets`. The seeded `http-ack` key is for a local trial only; replace it before any shared use. Launch keys follow Klaxoff `main`: [server CLI and config](https://github.com/nigel-42/klaxoff/blob/main/docs/reference/server-cli-and-config.md) and [built-in kinds](https://github.com/nigel-42/klaxoff/blob/main/docs/reference/builtin-adapters.md).
 
-Seeded `influent_setup` applies only when that adapter has no stored SQLite row, which is the case on an empty database. Switching from the previous `http` example therefore needs `docker compose down -v` first so the `http-ack` key and `ops` ack source are seeded.
+Seeding creates a row only when that kind and name are missing. Switching from the previous adapter-setup example needs `docker compose down -v` first so the new rows are seeded. Screen guide: [docs/reference/screens.md](../../reference/screens.md).
 
 The published `ghcr.io/nigel-42/klaxoff` image already sets `KLAXOFF_CONFIG=/etc/klaxoff/klaxoff.yaml`, `KLAXOFF_DATABASE_PATH=/data/klaxoff.db`, and `KLAXOFF_API_LISTEN=0.0.0.0:8082`. See [Klaxoff container image](https://github.com/nigel-42/klaxoff/blob/main/docs/reference/container.md).
 

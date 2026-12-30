@@ -1,24 +1,26 @@
-influent_plugins:
-  - http-ack
-effluent_plugins:
-  - slog
+sources:
+  - kind: http-ack
+    name: example
+    secrets:
+      key: ${KLAXOFF_HTTP_ACK_KEY}
 
-influent_setup:
-  http-ack:
-    keys:
-      - key: example-api-key
-        sources:
-          - example
-    ack_sources:
-      ops:
-        base_url: http://127.0.0.1:8081
+ack_sources:
+  - kind: http-ack
+    name: ops
+    settings:
+      base_url: http://127.0.0.1:8081
 
-effluent_setup:
-  slog:
-    targets:
-      stderr:
-        output: stderr
-        format: text
+targets:
+  - kind: ntfy
+    name: phone
+    settings:
+      topic: klaxui-example
+    secrets:
+      access_token: ${NTFY_ACCESS_TOKEN}
+  - kind: slog
+    name: stderr
+    settings:
+      output: stderr
 
 setup_topics:
   example:
@@ -29,6 +31,10 @@ setup_topics:
             ack_timeout_seconds: 3600
             ack_sources: ["http-ack/ops"]
             targets:
+              - adapter: ntfy
+                target: phone
+                repeat_seconds: 1800
+                resolution_notice: true
               - adapter: slog
                 target: stderr
                 repeat_seconds: 1800
