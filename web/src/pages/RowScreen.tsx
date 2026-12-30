@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, ApiError } from "../api/client";
 import type { KindInfo, KindRow, RowTable } from "../api/kinds";
+import { ActionFeedback, confirmAction } from "../components/ActionFeedback";
 import { Modal } from "../components/Modal";
 import { SchemaForm } from "../components/SchemaForm";
 import { useUnsavedGuard } from "../hooks/useUnsavedGuard";
@@ -27,6 +28,12 @@ export function RowScreen({ table, title }: { table: RowTable; title: string }) 
   const [error, setError] = useState("");
   const [editor, setEditor] = useState<{ mode: "create" | "edit"; kind: string; row?: KindRow } | null>(null);
   const [picking, setPicking] = useState(false);
+  const [toast, setToast] = useState("");
+  const [failure, setFailure] = useState("");
+  const [rotatedKey, setRotatedKey] = useState("");
+  const [menuFor, setMenuFor] = useState<number | null>(null);
+  const saveEditor = useState<{ current: (() => Promise<boolean>) | null }>({ current: null })[0];
+  const editorDirty = useState({ current: false })[0];
 
   const load = async (kind = filter) => {
     const [kindList, rowList] = await Promise.all([api.kinds(), api.rows(table, kind || undefined)]);
@@ -39,6 +46,28 @@ export function RowScreen({ table, title }: { table: RowTable; title: string }) 
   }, [filter, table]);
 
   const eligible = kinds.filter((kind) => kind.row_types.includes(rowTypeFor[table]));
+
+  const runRowAction = async (row: KindRow, name: string, label: string) => {
+    if (editor && editorDirty.current) {
+      if (!window.confirm("Save unsaved changes before running this action?")) return;
+      const saved = await saveEditor.current?.();
+      if (!saved) return;
+    }
+    if (!confirmAction(name, label)) return;
+    try {
+      const result = await api.rowAction(table, row.id, name);
+      if (!result.ok) {
+        setFailure(result.message || `${label} failed`);
+        return;
+      }
+      if (name === "rotate_key") setRotatedKey(result.message);
+      else setToast(result.message || `${label} succeeded`);
+      setFailure("");
+      await load();
+    } catch (err) {
+      setFailure(err instanceof Error ? err.message : `${label} failed`);
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -69,6 +98,13 @@ export function RowScreen({ table, title }: { table: RowTable; title: string }) 
         </div>
       </div>
       {error && <p className="text-sm text-critical">{error}</p>}
+      <ActionFeedback
+        toast={toast}
+        failure={failure}
+        rotatedKey={rotatedKey}
+        onDismissFailure={() => setFailure("")}
+        onCloseKey={() => setRotatedKey("")}
+      />
       <div className="overflow-x-auto rounded-xl border border-line bg-panel">
         <table className="min-w-full text-left text-sm">
           <thead className="text-xs text-mute">
@@ -85,7 +121,18 @@ export function RowScreen({ table, title }: { table: RowTable; title: string }) 
                 <td className="px-3 py-2 font-mono">{row.kind}</td>
                 <td className="px-3 py-2">{row.name}</td>
                 <td className="px-3 py-2">{row.enabled ? "yes" : "no"}</td>
-                <td className="px-3 py-2">
+                <td className="relative px-3 py-2">
+                  {(kinds.find((kind) => kind.name === row.kind)?.actions ?? [])
+                    .filter((action) => action.scope === "item" && action.name === "send_test")
+                    .map((action) => (
+                      <button
+                        key={action.name}
+                        className="mr-2 rounded border border-line px-2 py-1"
+                        onClick={() => void runRowAction(row, action.name, action.label)}
+                      >
+                        {action.label}
+                      </button>
+                    ))}
                   <button className="mr-2 rounded border border-line px-2 py-1" onClick={() => setEditor({ mode: "edit", kind: row.kind, row })}>
                     Edit
                   </button>
@@ -110,6 +157,27 @@ export function RowScreen({ table, title }: { table: RowTable; title: string }) 
                   >
                     Delete
                   </button>
+                  <button className="ml-2 rounded border border-line px-2 py-1" aria-label={`More actions for ${row.name}`} onClick={() => setMenuFor(menuFor === row.id ? null : row.id)}>
+                    ⋯
+                  </button>
+                  {menuFor === row.id && (
+                    <div className="absolute right-2 z-10 mt-1 rounded border border-line bg-raised p-2">
+                      {(kinds.find((kind) => kind.name === row.kind)?.actions ?? [])
+                        .filter((action) => action.scope === "item" && action.name !== "send_test")
+                        .map((action) => (
+                          <button
+                            key={action.name}
+                            className="block w-full rounded px-2 py-1 text-left text-sm hover:bg-panel"
+                            onClick={() => {
+                              setMenuFor(null);
+                              void runRowAction(row, action.name, action.label);
+                            }}
+                          >
+                            {action.label}
+                          </button>
+                        ))}
+                    </div>
+                  )}
                 </td>
               </tr>
             ))}
@@ -147,6 +215,10 @@ export function RowScreen({ table, title }: { table: RowTable; title: string }) 
             setEditor(null);
             await load();
           }}
+          registerSave={(save, dirty) => {
+            saveEditor.current = save;
+            editorDirty.current = dirty;
+          }}
         />
       )}
     </div>
@@ -159,12 +231,14 @@ function RowEditor({
   editor,
   onClose,
   onSaved,
+  registerSave,
 }: {
   table: RowTable;
   kinds: KindInfo[];
   editor: { mode: "create" | "edit"; kind: string; row?: KindRow };
   onClose: () => void;
   onSaved: () => Promise<void>;
+  registerSave: (save: () => Promise<boolean>, dirty: boolean) => void;
 }) {
   const kind = kinds.find((item) => item.name === editor.kind);
   const schema = kind?.row_schemas[rowTypeFor[table]] ?? [];
@@ -181,7 +255,7 @@ function RowEditor({
   const dirty = JSON.stringify(draft) !== baseline;
   useUnsavedGuard(dirty);
 
-  const save = async () => {
+  const save = async (keepOpen = false) => {
     const clientErrors = validateDraft(schema, draft, true);
     if (Object.keys(clientErrors).length) {
       setErrors(clientErrors);
@@ -198,7 +272,7 @@ function RowEditor({
     try {
       if (editor.mode === "create") await api.createRow(table, body);
       else if (editor.row) await api.putRow(table, editor.row.id, body);
-      await onSaved();
+      if (!keepOpen) await onSaved();
       return true;
     } catch (err) {
       if (err instanceof ApiError && err.errors.length) {
@@ -211,6 +285,10 @@ function RowEditor({
       return false;
     }
   };
+
+  useEffect(() => {
+    registerSave(() => save(true), dirty);
+  });
 
   return (
     <Modal title={editor.mode === "create" ? `Add ${draft.kind}` : `Edit ${draft.kind}/${editor.row?.name}`} onClose={onClose}>

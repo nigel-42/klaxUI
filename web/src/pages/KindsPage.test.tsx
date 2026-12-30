@@ -66,6 +66,7 @@ describe("KindsPage", () => {
     expect(await screen.findByDisplayValue(":8081")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Save settings" }));
     await waitFor(() => expect(apiMock.putKindSettings).toHaveBeenCalled());
+    vi.spyOn(window, "confirm").mockReturnValue(true);
     await userEvent.click(screen.getAllByRole("button", { name: "Restart" })[0]);
     await waitFor(() => expect(apiMock.kindAction).toHaveBeenCalledWith("http-ack", "restart"));
   });
