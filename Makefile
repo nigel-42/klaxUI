@@ -15,7 +15,7 @@ build: web
 	CGO_ENABLED=0 go build -trimpath -ldflags="$(LDFLAGS)" -o klaxui ./cmd/klaxui
 
 test:
-	cd web && npm ci && npx tsc --noEmit && npm run build
+	cd web && npm ci && npx tsc --noEmit && npm test && npm run build
 	go test -race ./...
 	CGO_ENABLED=0 go test ./...
 	sh ./scripts/version_test.sh
