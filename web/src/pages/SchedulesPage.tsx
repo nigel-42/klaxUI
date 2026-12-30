@@ -14,7 +14,7 @@ import { FieldLabel, LabeledControl } from "../components/FieldLabel";
 import { SeverityBadge } from "../components/SeverityBadge";
 import { scheduleHref, scheduleRouteId } from "../lib/schedules";
 
-type EditorTarget = LevelTarget & { consolidate_messages: boolean };
+type EditorTarget = LevelTarget & { consolidate_messages: boolean; row_id?: number };
 type EditorLevel = Omit<EscalationLevel, "targets"> & { targets: EditorTarget[] };
 type EditorRoute = Omit<Route, "levels"> & { levels: EditorLevel[] };
 type EditorTopic = Omit<TopicConfig, "routes"> & { routes: EditorRoute[] };
@@ -38,8 +38,13 @@ const hydrateTopic = (topic: TopicConfig): EditorTopic => ({
   })),
 });
 
+export function rowIdForTarget(rows: KindRow[], adapter: string, name: string): number | undefined {
+  return rows.find((row) => row.kind === adapter && row.name === name)?.id;
+}
+
 const serializeTarget = (target: EditorTarget): LevelTarget => {
-  const { consolidate_messages, ...rest } = target;
+  const { consolidate_messages, row_id, ...rest } = target;
+  void row_id;
   if (!consolidate_messages) {
     return { ...rest, consolidation_quantity: null, consolidation_period_seconds: null };
   }
@@ -653,12 +658,17 @@ function TargetEditor({
             className="mt-1 w-full rounded border border-line bg-raised px-2 py-2 text-sm text-ink"
             value={picked}
             onChange={(e) => {
-              const [adapter, name] = e.target.value.split("/");
-              onChange({ ...target, adapter, target: name });
+              const pickedRow = published.find((item) => `${item.kind}/${item.name}` === e.target.value);
+              onChange({
+                ...target,
+                adapter: pickedRow?.kind ?? target.adapter,
+                target: pickedRow?.name ?? target.target,
+                row_id: pickedRow?.id,
+              });
             }}
           >
             {published.map((item) => (
-              <option key={item.id} value={`${item.kind}/${item.name}`}>
+              <option key={item.id} value={`${item.kind}/${item.name}`} data-id={item.id}>
                 {item.kind}/{item.name}
               </option>
             ))}
