@@ -10,7 +10,8 @@ fail() {
   exit 1
 }
 
-grep -q 'ghcr.io/nigel-42/klaxoff:main' "$compose" || fail "compose image is not the Klaxoff 0.2 line"
+grep -q 'ghcr.io/nigel-42/klaxoff:0.2.0' "$compose" || fail "compose image is not Klaxoff 0.2.0"
+grep -q 'ghcr.io/nigel-42/klaxoff:main' "$compose" && fail "compose image still points at klaxoff:main"
 grep -q '^sources:' "$yaml" || fail "missing sources"
 grep -q '^targets:' "$yaml" || fail "missing targets"
 grep -q '^ack_sources:' "$yaml" || fail "missing ack_sources"

@@ -1,7 +1,6 @@
 services:
   klaxoff:
-    image: ghcr.io/nigel-42/klaxoff:main
-    # Klaxoff 0.2.x is currently published from main; v0.2.0 is not tagged yet.
+    image: ghcr.io/nigel-42/klaxoff:0.2.0
     restart: unless-stopped
     volumes:
       - klaxoff-data:/data
