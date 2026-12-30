@@ -4,6 +4,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -34,6 +35,10 @@ func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/api")
 	if path == "" {
 		path = "/"
+	}
+	if removedAdapterRoute(path) {
+		writeProxyError(w, http.StatusNotFound, "not found")
+		return
 	}
 	target := *p.base
 	target.Path = joinURLPath(p.base.Path, path)
@@ -67,6 +72,22 @@ func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if p.onMutate != nil && isMutation(r.Method) {
 		p.onMutate()
 	}
+}
+
+func removedAdapterRoute(path string) bool {
+	if path == "/core/adapters" || strings.HasPrefix(path, "/core/adapters/") {
+		return true
+	}
+	if strings.HasPrefix(path, "/influent/") || strings.HasPrefix(path, "/effluent/") {
+		return true
+	}
+	parts := strings.Split(strings.Trim(path, "/"), "/")
+	if len(parts) >= 4 && parts[0] == "core" && (parts[1] == "targets" || parts[1] == "sources" || parts[1] == "ack-sources") {
+		if _, err := strconv.ParseInt(parts[2], 10, 64); err != nil {
+			return true
+		}
+	}
+	return false
 }
 
 func isMutation(method string) bool {

@@ -19,7 +19,7 @@ import (
 var livePaths = []string{
 	"/core/health",
 	"/core/cases",
-	"/core/adapters",
+	"/core/kinds",
 	"/core/scheduled",
 	"/core/held",
 	"/core/outbox",
@@ -31,7 +31,7 @@ type Snapshot struct {
 	FetchedAt string                     `json:"fetched_at"`
 	Health    json.RawMessage            `json:"health"`
 	Cases     json.RawMessage            `json:"cases"`
-	Adapters  json.RawMessage            `json:"adapters"`
+	Kinds     json.RawMessage            `json:"kinds"`
 	Scheduled json.RawMessage            `json:"scheduled"`
 	Held      json.RawMessage            `json:"held"`
 	Outbox    json.RawMessage            `json:"outbox"`
@@ -175,7 +175,7 @@ func (h *Hub) fetch(ctx context.Context) Snapshot {
 	assign := map[string]*json.RawMessage{
 		"/core/health":    &snap.Health,
 		"/core/cases":     &snap.Cases,
-		"/core/adapters":  &snap.Adapters,
+		"/core/kinds":     &snap.Kinds,
 		"/core/scheduled": &snap.Scheduled,
 		"/core/held":      &snap.Held,
 		"/core/outbox":    &snap.Outbox,
