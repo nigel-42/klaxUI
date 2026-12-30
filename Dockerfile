@@ -16,7 +16,7 @@ RUN go mod download
 COPY web/package.json web/package-lock.json ./web/
 RUN cd web && npm ci
 COPY . .
-RUN cd web && npx tsc --noEmit && npm run build
+RUN cd web && npx tsc --noEmit && npm test && npm run build
 RUN go test ./...
 RUN CGO_ENABLED=0 go test ./...
 RUN sh ./scripts/version_test.sh
