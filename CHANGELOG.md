@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.1](https://github.com/nigel-42/klaxUI/compare/v0.2.0...v0.2.1) (2026-12-31)
+
+
+### Features
+
+* release binaries, multi-arch images, and current toolchains ([#62](https://github.com/nigel-42/klaxUI/issues/62)) ([d058b25](https://github.com/nigel-42/klaxUI/commit/d058b25d683983460238d39627b2fe11029ef700))
+
+
+### Bug Fixes
+
+* kinds status alignment, tooltip size, and row action menu ([#50](https://github.com/nigel-42/klaxUI/issues/50)) ([8333c9a](https://github.com/nigel-42/klaxUI/commit/8333c9aa410dd3ce10b4feefac16514c7af18d23))
+
 ## [0.2.0](https://github.com/nigel-42/klaxUI/compare/v0.1.0...v0.2.0) (2026-12-30)
 
 
