@@ -9,6 +9,13 @@ At-a-glance operator reference for klaxUI workflows, image tags, version strings
 | `container` | [`.github/workflows/container.yml`](../../.github/workflows/container.yml) | Push to `main`, push of a `v*` tag, pull request | `test` job: native `make test` (frontend typecheck, SPA build, `go test -race ./...`, `CGO_ENABLED=0 go test ./...`, `scripts/version_test.sh`). `image` job (after `test`): multi-arch runtime image for `linux/amd64`, `linux/arm64`, `linux/arm/v7`, `linux/ppc64le`, `linux/s390x`, and `linux/riscv64`. Builds use Buildx cache and Go cross-compilation on the runner platform; there is no QEMU step. Pushes to GHCR on `main` and `v*` tags. Pull requests build the image and do not push. |
 | `release-please` | [`.github/workflows/release-please.yml`](../../.github/workflows/release-please.yml) | Push to `main` | Opens or updates the release pull request. When that pull request is merged, creates the GitHub release and `vX.Y.Z` tag, builds and pushes the semver images, and runs GoReleaser to attach archives and `checksums.txt` to that release. |
 | `ghcr-cleanup` | [`.github/workflows/ghcr-cleanup.yml`](../../.github/workflows/ghcr-cleanup.yml) | Weekly schedule, `workflow_dispatch` | Deletes untagged GHCR versions and `sha-` tags older than 30 days. Keeps semver tags, `main`, and `latest`. Never deletes per-platform manifests or attestations referenced by a kept index. Manual runs default to dry-run. |
+| `CodeQL` | [`.github/workflows/codeql.yml`](../../.github/workflows/codeql.yml) | Push to `main`, pull request, weekly | CodeQL analysis for Go and JavaScript/TypeScript. Results upload to GitHub code scanning. |
+| `Scorecard` | [`.github/workflows/scorecard.yml`](../../.github/workflows/scorecard.yml) | Push to `main`, weekly | OpenSSF Scorecard. Publishes results (`publish_results: true`) and uploads SARIF to code scanning. |
+| `vulnerability` | [`.github/workflows/vulnerability.yml`](../../.github/workflows/vulnerability.yml) | Push to `main`, pull request, weekly | `govulncheck ./...` and `npm audit --omit=dev --audit-level=high` in `web/`. |
+
+Dependabot ([`.github/dependabot.yml`](../../.github/dependabot.yml)) opens weekly updates for Go modules, npm packages in `web/`, GitHub Actions, and the Dockerfile.
+
+Workflows set least-privilege `permissions`. The default is `contents: read`. Jobs that publish packages, releases, SARIF, or Scorecard results request only the extra scopes they need (`packages: write`, `contents: write`, `pull-requests: write`, `security-events: write`, `id-token: write`).
 
 There is no separate tests-only workflow. Tests run in the `test` job of `container`.
 

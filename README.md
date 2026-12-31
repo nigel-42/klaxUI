@@ -7,6 +7,9 @@
 [![Go](https://img.shields.io/github/go-mod/go-version/nigel-42/klaxUI)](go.mod)
 [![Go Report Card](https://goreportcard.com/badge/github.com/nigel-42/klaxUI)](https://goreportcard.com/report/github.com/nigel-42/klaxUI)
 [![pkg.go.dev](https://pkg.go.dev/badge/github.com/nigel-42/klaxUI.svg)](https://pkg.go.dev/github.com/nigel-42/klaxUI)
+[![CodeQL](https://github.com/nigel-42/klaxUI/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/nigel-42/klaxUI/actions/workflows/codeql.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/nigel-42/klaxUI/badge)](https://scorecard.dev/viewer/?uri=github.com/nigel-42/klaxUI)
+[![vulnerability](https://github.com/nigel-42/klaxUI/actions/workflows/vulnerability.yml/badge.svg?branch=main)](https://github.com/nigel-42/klaxUI/actions/workflows/vulnerability.yml)
 
 Operator console for [Klaxoff](https://github.com/nigel-42/klaxoff). A Go BFF serves a dark-mode React SPA, reverse-proxies the Klaxoff Admin API, and streams live case, health, adapter, and queue state over WebSocket.
 
