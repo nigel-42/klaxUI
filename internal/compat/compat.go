@@ -6,7 +6,7 @@ import (
 )
 
 // SupportedRange is the Klaxoff version range this klaxUI build supports.
-const SupportedRange = ">=0.2.0 <0.3.0"
+const SupportedRange = ">=0.2.0 <0.4.0"
 
 const (
 	StateInRange     = "in_range"
@@ -42,7 +42,7 @@ func Classify(version string) string {
 		return StateUnavailable
 	}
 	min, _ := parse("0.2.0")
-	max, _ := parse("0.3.0")
+	max, _ := parse("0.4.0")
 	if compare(got, min) >= 0 && compare(got, max) < 0 {
 		return StateInRange
 	}

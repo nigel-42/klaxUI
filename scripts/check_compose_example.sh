@@ -1,5 +1,5 @@
 #!/bin/sh
-# Check the compose example seeds Klaxoff 0.2 kinds without default-only values.
+# Check the compose example seeds Klaxoff 0.3 kinds without default-only values.
 set -eu
 root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 yaml="$root/docs/examples/compose/klaxoff.yaml"
@@ -10,7 +10,7 @@ fail() {
   exit 1
 }
 
-grep -q 'ghcr.io/nigel-42/klaxoff:0.2.0' "$compose" || fail "compose image is not Klaxoff 0.2.0"
+grep -q 'ghcr.io/nigel-42/klaxoff:0.3.0' "$compose" || fail "compose image is not Klaxoff 0.3.0"
 grep -q 'ghcr.io/nigel-42/klaxoff:main' "$compose" && fail "compose image still points at klaxoff:main"
 grep -q '^sources:' "$yaml" || fail "missing sources"
 grep -q '^targets:' "$yaml" || fail "missing targets"

@@ -1,0 +1,51 @@
+version: 2
+
+before:
+  hooks:
+    - npm ci --prefix web
+    - npm run build --prefix web
+
+builds:
+  - id: klaxui
+    main: ./cmd/klaxui
+    binary: klaxui
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+      - android
+    goarch:
+      - amd64
+      - arm64
+    ignore:
+      - goos: android
+        goarch: amd64
+    ldflags:
+      - -s -w
+      - -X github.com/nigel-42/klaxUI/internal/version.Version={{ .Version }}
+      - -X github.com/nigel-42/klaxUI/internal/version.Commit={{ .ShortCommit }}
+      - -X github.com/nigel-42/klaxUI/internal/version.BuildTime={{ .Date }}
+
+archives:
+  - formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "klaxui_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+
+checksum:
+  name_template: checksums.txt
+
+snapshot:
+  version_template: "{{ .Version }}-SNAPSHOT-{{ .ShortCommit }}"
+
+changelog:
+  disable: true
+
+release:
+  mode: keep-existing
+  github:
+    owner: nigel-42
+    name: klaxUI

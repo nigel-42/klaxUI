@@ -1,6 +1,7 @@
 # Go
 /klaxui
 /bin/
+/dist/
 *.exe
 *.test
 *.out
@@ -17,6 +18,10 @@ web/.vite/
 .env
 .env.*
 !.env.example
+
+# Python
+__pycache__/
+*.pyc
 
 # OS / editor
 .DS_Store

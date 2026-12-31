@@ -22,7 +22,9 @@ Tags created with `GITHUB_TOKEN` do not start other workflows. The release-pleas
 
 The image is stamped with version `X.Y.Z` and the OCI label `org.opencontainers.image.version`.
 
-Pushes to `main` still publish `ghcr.io/nigel-42/klaxui:main` and `sha-<short>`, stamped with `<lastRelease>+main.<commitsSince>.<shortSha>`.
+The same release run also attaches GoReleaser archives and `checksums.txt` for darwin, linux, windows, and android/arm64.
+
+Pushes to `main` still publish `ghcr.io/nigel-42/klaxui:latest`, `:main`, and `sha-<short>`, stamped with `<lastRelease>+main.<commitsSince>.<shortSha>`. `latest` tracks the newest `main` build.
 
 ## Local version strings
 

@@ -1,6 +1,6 @@
 services:
   klaxoff:
-    image: ghcr.io/nigel-42/klaxoff:0.2.0
+    image: ghcr.io/nigel-42/klaxoff:0.3.0
     restart: unless-stopped
     volumes:
       - klaxoff-data:/data

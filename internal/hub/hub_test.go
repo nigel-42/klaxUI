@@ -92,7 +92,8 @@ func TestHubKlaxoffVersionStates(t *testing.T) {
 		version string
 	}{
 		{"in_range", 200, `{"version":"0.2.0","commit":"abc","build_time":"now"}`, "in_range", "0.2.0"},
-		{"out_of_range", 200, `{"version":"0.3.0","commit":"abc","build_time":"now"}`, "out_of_range", "0.3.0"},
+		{"in_range_03", 200, `{"version":"0.3.0","commit":"abc","build_time":"now"}`, "in_range", "0.3.0"},
+		{"out_of_range", 200, `{"version":"0.4.0","commit":"abc","build_time":"now"}`, "out_of_range", "0.4.0"},
 		{"dev", 200, `{"version":"dev-20261229T194500Z-abc1234","commit":"abc1234","build_time":"now"}`, "dev", "dev-20261229T194500Z-abc1234"},
 		{"unavailable", 404, `{"error":"not found"}`, "unavailable", ""},
 	}
@@ -132,7 +133,7 @@ func TestHubKlaxoffVersionStates(t *testing.T) {
 			if snap.Klaxoff.Version != tc.version {
 				t.Fatalf("version = %s, want %s", snap.Klaxoff.Version, tc.version)
 			}
-			if snap.Klaxoff.SupportedRange != ">=0.2.0 <0.3.0" {
+			if snap.Klaxoff.SupportedRange != ">=0.2.0 <0.4.0" {
 				t.Fatalf("range = %s", snap.Klaxoff.SupportedRange)
 			}
 			if snap.KlaxUI.Version == "" {

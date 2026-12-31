@@ -1,10 +1,10 @@
 # Compose: Klaxoff and klaxUI
 
-Minimal Compose project that runs published images of Klaxoff 0.2.0 and klaxUI on one internal network.
+Minimal Compose project that runs published images of Klaxoff 0.3.0 and klaxUI on one internal network.
 
 | File | Role |
 | --- | --- |
-| `compose.yaml` | Pulls `ghcr.io/nigel-42/klaxoff:0.2.0` and `ghcr.io/nigel-42/klaxui:main` |
+| `compose.yaml` | Pulls `ghcr.io/nigel-42/klaxoff:0.3.0` and `ghcr.io/nigel-42/klaxui:main` |
 | `klaxoff.yaml` | Launch config mounted at `/etc/klaxoff/klaxoff.yaml` |
 | `.env.example` | Optional `KLAXOFF_API_TOKEN`, seeded `KLAXOFF_HTTP_ACK_KEY`, and optional `NTFY_ACCESS_TOKEN` |
 

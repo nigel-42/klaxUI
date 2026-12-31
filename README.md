@@ -2,6 +2,14 @@
 
 [![container](https://github.com/nigel-42/klaxUI/actions/workflows/container.yml/badge.svg?branch=main)](https://github.com/nigel-42/klaxUI/actions/workflows/container.yml)
 [![release-please](https://github.com/nigel-42/klaxUI/actions/workflows/release-please.yml/badge.svg?branch=main)](https://github.com/nigel-42/klaxUI/actions/workflows/release-please.yml)
+[![release](https://img.shields.io/github/v/release/nigel-42/klaxUI)](https://github.com/nigel-42/klaxUI/releases)
+[![license](https://img.shields.io/github/license/nigel-42/klaxUI)](LICENSE)
+[![Go](https://img.shields.io/github/go-mod/go-version/nigel-42/klaxUI)](go.mod)
+[![Go Report Card](https://goreportcard.com/badge/github.com/nigel-42/klaxUI)](https://goreportcard.com/report/github.com/nigel-42/klaxUI)
+[![pkg.go.dev](https://pkg.go.dev/badge/github.com/nigel-42/klaxUI.svg)](https://pkg.go.dev/github.com/nigel-42/klaxUI)
+[![CodeQL](https://github.com/nigel-42/klaxUI/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/nigel-42/klaxUI/actions/workflows/codeql.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/nigel-42/klaxUI/badge)](https://scorecard.dev/viewer/?uri=github.com/nigel-42/klaxUI)
+[![vulnerability](https://github.com/nigel-42/klaxUI/actions/workflows/vulnerability.yml/badge.svg?branch=main)](https://github.com/nigel-42/klaxUI/actions/workflows/vulnerability.yml)
 
 Operator console for [Klaxoff](https://github.com/nigel-42/klaxoff). A Go BFF serves a dark-mode React SPA, reverse-proxies the Klaxoff Admin API, and streams live case, health, adapter, and queue state over WebSocket.
 
@@ -57,12 +65,12 @@ Open `http://127.0.0.1:8083`.
 
 ## Docker
 
-No local Go or npm is required to test, build, or run klaxUI. The Dockerfile uses `golang:1.22.2` to match `go.mod`.
+No local Go or npm is required to test, build, or run klaxUI. The Dockerfile uses `golang:1.27.5` to match `go.mod`.
 
 Run the frontend typecheck, SPA build, and both Go test modes (`go test ./...` and `CGO_ENABLED=0 go test ./...` with the embedded `web/dist`):
 
 ```bash
-docker build --target test .
+make test
 ```
 
 Extract a static linux binary (defaults to the builder's `TARGETARCH`; pass `--platform` for the other architecture):
@@ -72,7 +80,7 @@ docker build --target binary --output type=local,dest=./bin .
 ./bin/klaxui
 ```
 
-Build and run the distroless runtime image (`gcr.io/distroless/static-debian12:nonroot`). The image `HEALTHCHECK` runs `klaxui healthcheck`, which GETs `/healthz` on `KLAXUI_LISTEN` and dials loopback when the listen host is empty or a wildcard:
+Build and run the distroless runtime image (`gcr.io/distroless/static-debian13:nonroot`). The image `HEALTHCHECK` runs `klaxui healthcheck`, which GETs `/healthz` on `KLAXUI_LISTEN` and dials loopback when the listen host is empty or a wildcard:
 
 ```bash
 docker build -t klaxui .
@@ -83,7 +91,7 @@ docker run --rm -p 8083:8083 \
   klaxui
 ```
 
-Published images: `ghcr.io/nigel-42/klaxui`. Packages are private; `docker login ghcr.io` with a PAT that has `read:packages`. Tags are `main` and `sha-<short>` on `main`, and semver on releases. There is no `latest` tag before 1.0. See [docs/releasing.md](docs/releasing.md) and [docs/reference/ci-and-releases.md](docs/reference/ci-and-releases.md).
+Published images: `ghcr.io/nigel-42/klaxui`. Tags are `latest`, `main`, and `sha-<short>` on `main`, and semver on releases. `latest` tracks the newest `main` build. See [docs/releasing.md](docs/releasing.md) and [docs/reference/ci-and-releases.md](docs/reference/ci-and-releases.md).
 
 See [docs/examples/compose/](docs/examples/compose/) for a Compose project that runs Klaxoff and klaxUI together.
 

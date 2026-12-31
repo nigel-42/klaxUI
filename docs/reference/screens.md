@@ -1,6 +1,6 @@
 # Screens
 
-klaxUI talks to Klaxoff 0.2 through the BFF proxy. The supported Klaxoff range is `>=0.2.0 <0.3.0`.
+klaxUI talks to Klaxoff 0.2 and 0.3 through the BFF proxy. The supported Klaxoff range is `>=0.2.0 <0.4.0`.
 
 | Screen | What it does | Klaxoff routes |
 | --- | --- | --- |
