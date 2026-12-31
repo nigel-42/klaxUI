@@ -73,6 +73,7 @@ describe("RowScreen", () => {
     render(<RowScreen table="targets" title="Targets" />);
     expect(await screen.findByText("phone")).toBeInTheDocument();
     expect(screen.getByRole("cell", { name: "ntfy" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "More actions for phone" })).not.toBeInTheDocument();
     await userEvent.selectOptions(screen.getByLabelText("Kind"), "slog");
     await waitFor(() => expect(apiMock.rows).toHaveBeenCalledWith("targets", "slog"));
   });

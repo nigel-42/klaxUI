@@ -165,7 +165,7 @@ function FieldWidget({
           {field.label}
           {field.required ? <span className="text-critical"> *</span> : null}
         </label>
-        {field.help ? <FieldTooltip text={field.help} label={field.label} compact /> : null}
+        {field.help ? <FieldTooltip text={field.help} label={field.label} /> : null}
       </div>
       {field.secret ? (
         <SecretWidget id={id} secret={secret} secretSet={secretSet} disabled={disabled} onSecret={onSecret} />

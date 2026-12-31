@@ -47,41 +47,47 @@ export function KindsPage() {
         onDismissFailure={() => setFailure("")}
         onCloseKey={() => undefined}
       />
-      <div className="grid gap-3">
+      <div className="overflow-hidden rounded-xl border border-line bg-panel">
         {kinds.map((item) => (
-          <article key={item.name} className="rounded-xl border border-line bg-panel p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <button className="text-left" onClick={() => setSelected(item.name)}>
-                <div className="font-medium">{item.label}</div>
-                <div className="text-xs text-mute">{item.description}</div>
-              </button>
-              <div className="text-right">
-                <div className={`text-sm ${item.status.state === "failed" ? "text-critical" : "text-mint"}`}>
-                  {item.status.state}
+          <article
+            key={item.name}
+            className="grid grid-cols-[minmax(0,1fr)_6.5rem_auto] items-center gap-3 border-t border-line px-4 py-3 first:border-t-0"
+          >
+            <button className="min-w-0 text-left" onClick={() => setSelected(item.name)}>
+              <div className="font-medium">{item.label}</div>
+              <div className="text-xs text-mute">{item.description}</div>
+              {item.status.last_error ? (
+                <div className="mt-1 truncate text-xs text-critical" title={item.status.last_error}>
+                  {item.status.last_error}
                 </div>
-                {item.status.last_error ? <div className="text-xs text-critical">{item.status.last_error}</div> : null}
-              </div>
-              <button
-                className="rounded border border-line px-3 py-2 text-sm"
-                onClick={async () => {
-                  if (!confirmAction("restart", "Restart")) return;
-                  try {
-                    const result = await api.kindAction(item.name, "restart");
-                    if (!result.ok) {
-                      setFailure(result.message || "restart failed");
-                      return;
-                    }
-                    setNotice(result.message);
-                    setFailure("");
-                    await load();
-                  } catch (err) {
-                    setFailure(err instanceof Error ? err.message : "restart failed");
-                  }
-                }}
-              >
-                Restart
-              </button>
+              ) : null}
+            </button>
+            <div
+              data-kind-status={item.name}
+              className={`w-[6.5rem] shrink-0 text-sm ${item.status.state === "failed" ? "text-critical" : "text-mint"}`}
+            >
+              {item.status.state}
             </div>
+            <button
+              className="rounded border border-line px-3 py-2 text-sm"
+              onClick={async () => {
+                if (!confirmAction("restart", "Restart")) return;
+                try {
+                  const result = await api.kindAction(item.name, "restart");
+                  if (!result.ok) {
+                    setFailure(result.message || "restart failed");
+                    return;
+                  }
+                  setNotice(result.message);
+                  setFailure("");
+                  await load();
+                } catch (err) {
+                  setFailure(err instanceof Error ? err.message : "restart failed");
+                }
+              }}
+            >
+              Restart
+            </button>
           </article>
         ))}
       </div>

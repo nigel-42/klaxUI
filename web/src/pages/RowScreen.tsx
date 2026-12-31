@@ -3,6 +3,7 @@ import { api, ApiError } from "../api/client";
 import type { KindInfo, KindRow, RowTable } from "../api/kinds";
 import { ActionFeedback, confirmAction } from "../components/ActionFeedback";
 import { Modal } from "../components/Modal";
+import { RowMenu } from "../components/RowMenu";
 import { SchemaForm } from "../components/SchemaForm";
 import { useUnsavedGuard } from "../hooks/useUnsavedGuard";
 import {
@@ -31,7 +32,6 @@ export function RowScreen({ table, title }: { table: RowTable; title: string }) 
   const [toast, setToast] = useState("");
   const [failure, setFailure] = useState("");
   const [rotatedKey, setRotatedKey] = useState("");
-  const [menuFor, setMenuFor] = useState<number | null>(null);
   const saveEditor = useState<{ current: (() => Promise<boolean>) | null }>({ current: null })[0];
   const editorDirty = useState({ current: false })[0];
 
@@ -116,14 +116,19 @@ export function RowScreen({ table, title }: { table: RowTable; title: string }) 
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {rows.map((row) => {
+              const itemActions = (kinds.find((kind) => kind.name === row.kind)?.actions ?? []).filter(
+                (action) => action.scope === "item",
+              );
+              const menuActions = itemActions.filter((action) => action.name !== "send_test");
+              return (
               <tr key={row.id} className="border-t border-line">
                 <td className="px-3 py-2 font-mono">{row.kind}</td>
                 <td className="px-3 py-2">{row.name}</td>
                 <td className="px-3 py-2">{row.enabled ? "yes" : "no"}</td>
-                <td className="relative px-3 py-2">
-                  {(kinds.find((kind) => kind.name === row.kind)?.actions ?? [])
-                    .filter((action) => action.scope === "item" && action.name === "send_test")
+                <td className="px-3 py-2">
+                  {itemActions
+                    .filter((action) => action.name === "send_test")
                     .map((action) => (
                       <button
                         key={action.name}
@@ -157,30 +162,15 @@ export function RowScreen({ table, title }: { table: RowTable; title: string }) 
                   >
                     Delete
                   </button>
-                  <button className="ml-2 rounded border border-line px-2 py-1" aria-label={`More actions for ${row.name}`} onClick={() => setMenuFor(menuFor === row.id ? null : row.id)}>
-                    ⋯
-                  </button>
-                  {menuFor === row.id && (
-                    <div className="absolute right-2 z-10 mt-1 rounded border border-line bg-raised p-2">
-                      {(kinds.find((kind) => kind.name === row.kind)?.actions ?? [])
-                        .filter((action) => action.scope === "item" && action.name !== "send_test")
-                        .map((action) => (
-                          <button
-                            key={action.name}
-                            className="block w-full rounded px-2 py-1 text-left text-sm hover:bg-panel"
-                            onClick={() => {
-                              setMenuFor(null);
-                              void runRowAction(row, action.name, action.label);
-                            }}
-                          >
-                            {action.label}
-                          </button>
-                        ))}
-                    </div>
-                  )}
+                  <RowMenu
+                    label={`More actions for ${row.name}`}
+                    actions={menuActions}
+                    onSelect={(action) => void runRowAction(row, action.name, action.label)}
+                  />
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
         {rows.length === 0 && <p className="p-4 text-sm text-mute">No rows.</p>}

@@ -61,6 +61,7 @@ describe("action UX", () => {
     render(<RowScreen table="targets" title="Targets" />);
     expect(await screen.findByRole("button", { name: "Send test" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Rotate key" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "More actions for phone" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Send test" }));
     expect(window.confirm).not.toHaveBeenCalled();
     expect(await screen.findByRole("status")).toHaveTextContent("test sent");
@@ -74,7 +75,8 @@ describe("action UX", () => {
     render(<RowScreen table="sources" title="Sources" />);
     await screen.findByText("example");
     await userEvent.click(screen.getByRole("button", { name: "More actions for example" }));
-    await userEvent.click(screen.getByRole("button", { name: "Rotate key" }));
+    expect(screen.getByRole("menu", { name: "More actions for example" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Rotate key" }));
     expect(window.confirm).toHaveBeenCalled();
     expect(await screen.findByText("abc123key")).toBeInTheDocument();
     expect(screen.getByText(/cannot be shown again/)).toBeInTheDocument();
@@ -83,7 +85,7 @@ describe("action UX", () => {
     apiMock.rowAction.mockResolvedValueOnce({ ok: false, message: "rotate failed" });
     await userEvent.click(screen.getAllByRole("button", { name: "Close" })[1]);
     await userEvent.click(screen.getByRole("button", { name: "More actions for example" }));
-    await userEvent.click(screen.getByRole("button", { name: "Rotate key" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Rotate key" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("rotate failed");
     await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());

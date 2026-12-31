@@ -30,12 +30,10 @@ export function FieldTooltip({
   field,
   text,
   label,
-  compact = false,
 }: {
   field?: string;
   text: string;
   label?: string;
-  compact?: boolean;
 }) {
   const tooltipId = useId();
   const [open, setOpen] = useState(false);
@@ -74,9 +72,7 @@ export function FieldTooltip({
     <span ref={root} className="relative inline-flex">
       <button
         type="button"
-        className={`inline-flex items-center justify-center rounded-full border border-line text-xs text-mute hover:text-ink ${
-          compact ? "min-h-11 min-w-11 md:h-7 md:w-7 md:min-h-0 md:min-w-0" : "min-h-11 min-w-11"
-        }`}
+        className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-line text-[10px] leading-none text-mute hover:text-ink"
         aria-label={`Help for ${label ?? fieldLabel(field ?? "")}`}
         aria-expanded={open}
         aria-controls={tooltipId}

@@ -26,6 +26,17 @@ const kinds = [
     actions: [{ name: "restart", label: "Restart", scope: "kind" }],
     status: { state: "running", last_error: "" },
   },
+  {
+    name: "discord",
+    label: "Discord",
+    description: "Post deliveries to a Discord webhook",
+    directions: ["effluent"],
+    row_types: ["target"],
+    settings_schema: [],
+    row_schemas: {},
+    actions: [{ name: "restart", label: "Restart", scope: "kind" }],
+    status: { state: "idle", last_error: "" },
+  },
 ];
 
 const apiMock = vi.hoisted(() => ({
@@ -63,6 +74,9 @@ describe("KindsPage", () => {
     expect(await screen.findByText("failed")).toBeInTheDocument();
     expect(screen.getByText("bind failed")).toBeInTheDocument();
     expect(screen.getByText("running")).toBeInTheDocument();
+    const statuses = ["http-ack", "ntfy", "discord"].map((name) => document.querySelector(`[data-kind-status="${name}"]`));
+    expect(statuses.every((node) => node?.className.includes("w-[6.5rem]"))).toBe(true);
+    expect(screen.getByText("bind failed").closest("button")).toBeTruthy();
     expect(await screen.findByDisplayValue(":8081")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Save settings" }));
     await waitFor(() => expect(apiMock.putKindSettings).toHaveBeenCalled());
