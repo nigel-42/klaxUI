@@ -94,3 +94,7 @@ cd web && npm ci && npm run build && npx tsc --noEmit && cd ..
 CGO_ENABLED=0 go test ./...
 go test -race ./...
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE).
