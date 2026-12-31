@@ -6,22 +6,25 @@ At-a-glance operator reference for klaxUI workflows, image tags, version strings
 
 | Workflow | File | Triggers | Produces |
 | --- | --- | --- | --- |
-| `container` | [`.github/workflows/container.yml`](../../.github/workflows/container.yml) | Push to `main`, push of a `v*` tag, pull request | `test` job: `docker build --target test .` (frontend typecheck, SPA build, `go test ./...`, `CGO_ENABLED=0 go test ./...`, `scripts/version_test.sh`). `image` job (after `test`): multi-arch `linux/amd64` and `linux/arm64` runtime image. Pushes to GHCR on `main` and `v*` tags. Pull requests build the image and do not push. |
-| `release-please` | [`.github/workflows/release-please.yml`](../../.github/workflows/release-please.yml) | Push to `main` | Opens or updates the release pull request. When that pull request is merged, creates the GitHub release and `vX.Y.Z` tag, then builds and pushes the semver images. |
+| `container` | [`.github/workflows/container.yml`](../../.github/workflows/container.yml) | Push to `main`, push of a `v*` tag, pull request | `test` job: native `make test` (frontend typecheck, SPA build, `go test -race ./...`, `CGO_ENABLED=0 go test ./...`, `scripts/version_test.sh`). `image` job (after `test`): multi-arch runtime image for `linux/amd64`, `linux/arm64`, `linux/arm/v7`, `linux/ppc64le`, `linux/s390x`, and `linux/riscv64`. Builds use Buildx cache and Go cross-compilation on the runner platform; there is no QEMU step. Pushes to GHCR on `main` and `v*` tags. Pull requests build the image and do not push. |
+| `release-please` | [`.github/workflows/release-please.yml`](../../.github/workflows/release-please.yml) | Push to `main` | Opens or updates the release pull request. When that pull request is merged, creates the GitHub release and `vX.Y.Z` tag, builds and pushes the semver images, and runs GoReleaser to attach archives and `checksums.txt` to that release. |
+| `ghcr-cleanup` | [`.github/workflows/ghcr-cleanup.yml`](../../.github/workflows/ghcr-cleanup.yml) | Weekly schedule, `workflow_dispatch` | Deletes untagged GHCR versions and `sha-` tags older than 30 days. Keeps semver tags, `main`, and `latest`. Never deletes per-platform manifests or attestations referenced by a kept index. Manual runs default to dry-run. |
 
 There is no separate tests-only workflow. Tests run in the `test` job of `container`.
 
-Tags created by release-please use `GITHUB_TOKEN`, so they do not start `container`. The `image` job in `release-please` publishes the release tags itself.
+Tags created by release-please use `GITHUB_TOKEN`, so they do not start `container`. The `image` and `binaries` jobs in `release-please` publish the release tags and archives themselves.
 
 ## Image tags and baked version strings
 
-Image: `ghcr.io/nigel-42/klaxui`. There is no `latest` tag. Packages are private.
+Image: `ghcr.io/nigel-42/klaxui`. `latest` tracks the newest `main` build. Pull requests and release builds do not move `latest`.
+
+Published platforms: `linux/amd64`, `linux/arm64`, `linux/arm/v7`, `linux/ppc64le`, `linux/s390x`, `linux/riscv64`. `linux/386` and `linux/arm/v6` are omitted because `gcr.io/distroless/static-debian13:nonroot` does not publish those platforms.
 
 | Build | Image tags | Baked version string |
 | --- | --- | --- |
 | Local `make build`, local `docker build`, or a checkout that is not `main` or a `v*` tag | none (local image only) | `dev-<UTC yyyymmddThhmmssZ>-<shortSha>[-dirty]`. No git metadata: a random hex hash replaces `<shortSha>`. Unstamped `go run` / `go build` leave the binary at `dev`. |
 | Pull request (`container`) | built as `pr-<number>`, not pushed | `dev-<UTC yyyymmddThhmmssZ>-<shortSha>[-dirty]` (`GITHUB_REF` is `refs/pull/<n>/merge`) |
-| Push to `main` (`container`) | `main`, `sha-<short>` | `<lastRelease>+main.<commitsSince>.<shortSha>`. Before the first release, `lastRelease` is `0.0.0` (example: `0.0.0+main.10.7c79f33`). |
+| Push to `main` (`container`) | `latest`, `main`, `sha-<short>` | `<lastRelease>+main.<commitsSince>.<shortSha>`. Before the first release, `lastRelease` is `0.0.0` (example: `0.0.0+main.10.7c79f33`). |
 | Release (`release-please` `image` job, or a manually pushed `v*` tag via `container`) | `X.Y.Z`, `X.Y`, `X` | `X.Y.Z` |
 
 Every published image also sets the OCI label `org.opencontainers.image.version` to the baked version string. The process logs `version`, `commit`, and `build_time` at startup. The menu shows `klaxUI <version>`.
@@ -44,7 +47,7 @@ A hidden type with `!` (for example `chore!:`) is a breaking change and follows 
 
 1. Land conventional-commit squash merges on `main`. `release-please` opens or updates a release pull request titled like `chore(main): release 0.1.0`.
 2. Review that pull request (changelog and version). Merge it.
-3. Merging creates the GitHub release and the `vX.Y.Z` tag. The same `release-please` run then checks out the tag and pushes `ghcr.io/nigel-42/klaxui:X.Y.Z`, `:X.Y`, and `:X`, stamped with version `X.Y.Z`.
+3. Merging creates the GitHub release and the `vX.Y.Z` tag. The same `release-please` run then checks out the tag, pushes `ghcr.io/nigel-42/klaxui:X.Y.Z`, `:X.Y`, and `:X`, stamped with version `X.Y.Z`, and attaches GoReleaser archives plus `checksums.txt`.
 4. Confirm the image:
 
 ```bash
@@ -53,7 +56,24 @@ docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.versi
   ghcr.io/nigel-42/klaxui:X.Y.Z
 ```
 
-The inspect output should be `X.Y.Z`. Starting the container should log the same version. `docker login ghcr.io` needs a PAT with `read:packages`.
+The inspect output should be `X.Y.Z`. Starting the container should log the same version.
+
+## Release binaries
+
+GoReleaser builds pure-Go (`CGO_ENABLED=0`) archives for:
+
+- `darwin/amd64`, `darwin/arm64`
+- `linux/amd64`, `linux/arm64`
+- `windows/amd64`, `windows/arm64`
+- `android/arm64`
+
+The web UI is built once in a before-hook and embedded in every binary. Archives are `tar.gz`, except Windows which uses `zip`. `checksums.txt` lists the archive checksums. Android/arm64 links without cgo, so the archive contains a static `android/arm64` binary.
+
+## GHCR cleanup
+
+The weekly `ghcr-cleanup` workflow deletes untagged versions and versions whose only tags are `sha-<short>` when they are older than 30 days. It always keeps `latest`, `main`, and semver tags (`X.Y.Z`, `X.Y`, `X`). Before deleting, it records every digest referenced by a kept multi-arch index, including child manifests and attestations, and leaves those versions in place.
+
+Start a dry run from the Actions tab (`workflow_dispatch`, `dry_run` default true) to see what a real run would delete.
 
 ### Force a version with `Release-As`
 
