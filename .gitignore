@@ -1,6 +1,7 @@
 # Go
 /klaxui
 /bin/
+/dist/
 *.exe
 *.test
 *.out
