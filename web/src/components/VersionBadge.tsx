@@ -32,7 +32,7 @@ export function VersionBadge({
       <div className="break-all text-mute">klaxUI {uiVersion}</div>
       <div className={`flex min-w-0 items-start gap-1 ${tone}`}>
         <span className="break-all">{klaxoffLine}</span>
-        {tip ? <FieldTooltip compact label="Klaxoff compatibility" text={tip} /> : null}
+        {tip ? <FieldTooltip label="Klaxoff compatibility" text={tip} /> : null}
       </div>
     </div>
   );
