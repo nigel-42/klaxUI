@@ -92,7 +92,7 @@ The next release-please pull request uses that version. Merge it as usual.
 The BFF constant is `compat.SupportedRange` in [`internal/compat/compat.go`](../../internal/compat/compat.go):
 
 ```
->=0.2.0 <0.3.0
+>=0.2.0 <0.4.0
 ```
 
 klaxUI polls Klaxoff `GET /core/version` and classifies the result as `in_range`, `out_of_range`, `unavailable`, or `dev`. Build metadata after `+` is ignored. Versions that start with `dev-` skip the range check.

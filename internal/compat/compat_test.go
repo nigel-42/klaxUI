@@ -9,12 +9,15 @@ func TestClassifyStates(t *testing.T) {
 	}{
 		{"0.2.0", StateInRange},
 		{"0.2.9", StateInRange},
+		{"0.3.0", StateInRange},
+		{"0.3.9", StateInRange},
 		{"v0.2.0", StateInRange},
 		{"0.2.0+main.4.abc1234", StateInRange},
+		{"0.3.0+main.1.abc1234", StateInRange},
 		{"0.1.9", StateOutOfRange},
-		{"0.3.0", StateOutOfRange},
+		{"0.4.0", StateOutOfRange},
 		{"1.0.0", StateOutOfRange},
-		{"0.3.0+main.1.abc1234", StateOutOfRange},
+		{"0.4.0+main.1.abc1234", StateOutOfRange},
 		{"dev-20261229T194500Z-7c79f33", StateDev},
 		{"dev-20261229T194500Z-deadbeef-dirty", StateDev},
 		{"", StateUnavailable},
@@ -27,8 +30,8 @@ func TestClassifyStates(t *testing.T) {
 	}
 }
 
-func TestSupportedRangeIsKlaxoff02(t *testing.T) {
-	if SupportedRange != ">=0.2.0 <0.3.0" {
+func TestSupportedRangeIsKlaxoff02And03(t *testing.T) {
+	if SupportedRange != ">=0.2.0 <0.4.0" {
 		t.Fatalf("range = %s", SupportedRange)
 	}
 }

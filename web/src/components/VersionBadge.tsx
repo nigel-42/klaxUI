@@ -12,7 +12,7 @@ export function VersionBadge({
 }) {
   const uiVersion = klaxui?.version || "…";
   const state = klaxoff?.state ?? "unavailable";
-  const range = klaxoff?.supported_range || ">=0.2.0 <0.3.0";
+  const range = klaxoff?.supported_range || ">=0.2.0 <0.4.0";
   let klaxoffLine = "(Klaxoff unavailable)";
   let tone = "text-mute";
   let tip = "";
