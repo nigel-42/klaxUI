@@ -1,15 +1,15 @@
 # syntax=docker/dockerfile:1
 
-FROM node:22-alpine AS web
+FROM node:26.15.1-alpine AS web
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
 COPY web/ ./
 RUN npm run build
 
-FROM golang:1.22.2-alpine AS test
+FROM golang:1.27.5-alpine AS test
 RUN apk add --no-cache libstdc++ git
-COPY --from=node:22-alpine /usr/local /usr/local
+COPY --from=node:26.15.1-alpine /usr/local /usr/local
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
@@ -22,7 +22,7 @@ RUN CGO_ENABLED=0 go test ./...
 RUN sh ./scripts/version_test.sh
 RUN sh ./scripts/check_compose_example.sh
 
-FROM golang:1.22.2-alpine AS build
+FROM golang:1.27.5-alpine AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
@@ -46,7 +46,7 @@ RUN if [ -z "$VERSION" ]; then \
 FROM scratch AS binary
 COPY --from=build /out/klaxui /klaxui
 
-FROM gcr.io/distroless/static-debian12:nonroot AS runtime
+FROM gcr.io/distroless/static-debian13:nonroot AS runtime
 COPY --from=build /out/klaxui /klaxui
 EXPOSE 8083
 ENV KLAXUI_LISTEN=:8083

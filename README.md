@@ -57,7 +57,7 @@ Open `http://127.0.0.1:8083`.
 
 ## Docker
 
-No local Go or npm is required to test, build, or run klaxUI. The Dockerfile uses `golang:1.22.2` to match `go.mod`.
+No local Go or npm is required to test, build, or run klaxUI. The Dockerfile uses `golang:1.27.5` to match `go.mod`.
 
 Run the frontend typecheck, SPA build, and both Go test modes (`go test ./...` and `CGO_ENABLED=0 go test ./...` with the embedded `web/dist`):
 

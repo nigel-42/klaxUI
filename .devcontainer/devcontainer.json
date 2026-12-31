@@ -1,9 +1,9 @@
 {
   "name": "klaxUI",
-  "image": "golang:1.22.2",
+  "image": "golang:1.27.5",
   "features": {
     "ghcr.io/devcontainers/features/node:1": {
-      "version": "22"
+      "version": "26.15.1"
     }
   },
   "postCreateCommand": "make build",
