@@ -62,7 +62,7 @@ No local Go or npm is required to test, build, or run klaxUI. The Dockerfile use
 Run the frontend typecheck, SPA build, and both Go test modes (`go test ./...` and `CGO_ENABLED=0 go test ./...` with the embedded `web/dist`):
 
 ```bash
-docker build --target test .
+make test
 ```
 
 Extract a static linux binary (defaults to the builder's `TARGETARCH`; pass `--platform` for the other architecture):
@@ -72,7 +72,7 @@ docker build --target binary --output type=local,dest=./bin .
 ./bin/klaxui
 ```
 
-Build and run the distroless runtime image (`gcr.io/distroless/static-debian12:nonroot`). The image `HEALTHCHECK` runs `klaxui healthcheck`, which GETs `/healthz` on `KLAXUI_LISTEN` and dials loopback when the listen host is empty or a wildcard:
+Build and run the distroless runtime image (`gcr.io/distroless/static-debian13:nonroot`). The image `HEALTHCHECK` runs `klaxui healthcheck`, which GETs `/healthz` on `KLAXUI_LISTEN` and dials loopback when the listen host is empty or a wildcard:
 
 ```bash
 docker build -t klaxui .
